@@ -30,7 +30,7 @@ export function useRoom(code: string, id: string) {
       return;
     }
     setStatus('connecting');
-    const ch = sb.channel('vw:' + code, { config: { presence: { key: id }, broadcast: { self: true } } });
+    const ch = sb.channel('vw:' + code, { config: { presence: { key: id }, broadcast: { self: false } } });
     chRef.current = ch;
 
     const sync = () => {

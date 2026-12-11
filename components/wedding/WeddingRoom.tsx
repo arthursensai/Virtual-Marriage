@@ -214,15 +214,40 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
   );
   const rosterRef = useRef(roster);
   rosterRef.current = roster;
+  // Keep the newest position for peers whose trusted database role has not loaded yet.
+  const pendingRemotePositions = useRef(
+    new Map<string, { id: string; x: number; z: number; r: number; m: boolean }>(),
+  );
   useEffect(() => {
     roomOn('pos', (pl) => {
       const q = pl as { id: string; x: number; z: number; r: number; m: boolean };
-      if (!q || q.id === id || typeof q.x !== 'number' || typeof q.z !== 'number') return;
+      if (!q || typeof q.id !== 'string' || q.id.length > 128 || q.id === id) return;
+      if (![q.x, q.z, q.r].every(Number.isFinite)) return;
+      if (Math.abs(q.x) > 100 || Math.abs(q.z) > 100 || Math.abs(q.r) > Math.PI * 2) return;
       const r = rosterRef.current[q.id];
-      if (!r) return;
+      if (!r) {
+        const pending = pendingRemotePositions.current;
+        if (pending.size >= 10 && !pending.has(q.id)) {
+          const oldest = pending.keys().next().value;
+          if (oldest) pending.delete(oldest);
+        }
+        pending.set(q.id, q);
+        return;
+      }
       stageRef.current?.remotePos(r === 'guest' ? q.id : r, q.x, q.z, q.r, !!q.m);
     });
   }, [roomOn, id]);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const pending = pendingRemotePositions.current;
+    for (const [peerId, q] of pending) {
+      const r = roster[peerId];
+      if (!r) continue;
+      stage.remotePos(r === 'guest' ? peerId : r, q.x, q.z, q.r, !!q.m);
+      pending.delete(peerId);
+    }
+  }, [roster]);
 
   /* ---- تفاعل الدي جي: زر E على الحاسوب ---- */
   useEffect(() => {
@@ -252,11 +277,17 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
   const night = ceremony?.night ?? true;
   const elapsed = ceremony ? Math.max(0, now - ceremony.stepStartedAt) : 0;
 
-  /* ---- مؤقّت خفيف + معالجات الأحداث ---- */
+  /* ---- مؤقّت انتهاء دخول العروسين + معالجات الأحداث ---- */
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(t);
-  }, []);
+    if (!ceremony || step !== 0) return;
+    const remaining = WALK_MS - (Date.now() - ceremony.stepStartedAt);
+    if (remaining <= 0) {
+      setNow(Date.now());
+      return;
+    }
+    const t = setTimeout(() => setNow(Date.now()), remaining);
+    return () => clearTimeout(t);
+  }, [step, ceremony?.round, ceremony?.stepStartedAt]);
   useEffect(() => setSound(sound), [sound]);
   useEffect(() => {
     roomOn('react', (pl) => {
@@ -354,6 +385,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
     if (t - lastReact.current < 600) return;
     lastReact.current = t;
     unlockAudio();
+    stageRef.current?.react(role === 'guest' ? id : role, kind);
     roomSend('react', { who: role === 'guest' ? id : role, kind });
   };
 
