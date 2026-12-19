@@ -422,3 +422,34 @@ button:disabled {
     transition-duration: .01ms !important;
   }
 }
+
+/* Simple, readable form controls */
+.home input,
+.home textarea,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+textarea,
+select {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  font-style: normal;
+  font-variant: normal;
+  letter-spacing: normal;
+  line-height: 1.5;
+  text-transform: none;
+  font-feature-settings: normal;
+  font-kerning: auto;
+}
+
+.home input[dir="ltr"],
+input[dir="ltr"] {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
