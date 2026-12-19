@@ -14,7 +14,7 @@ export type { ReactKind, SceneActor, SceneGuest, SceneCeremony, SceneOptions } f
 
 const SPEED = 3.4;
 const PLAYER_R = 0.28;
-const SEND_MS = 120;
+const SEND_MS = 250;
 const angDiff = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 interface Ent {
@@ -457,8 +457,8 @@ export class WeddingScene {
   private tick = (nowMs: number) => {
     this.raf = requestAnimationFrame(this.tick);
 
-    // Limit render work to ~30 FPS to reduce load on mobile devices.
-    if (this.lastT && nowMs - this.lastT < 1000 / 30) return;
+    // Target 60 FPS while respecting the display refresh cycle.
+    if (this.lastT && nowMs - this.lastT < 1000 / 60) return;
 
     const dt = Math.min((nowMs - (this.lastT || nowMs)) / 1000, 0.05);
     this.lastT = nowMs;
