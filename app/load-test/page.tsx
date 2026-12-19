@@ -278,7 +278,7 @@ export default function LoadTestPage() {
         addLog('metric', 'controller', 'health_snapshot', {
           bots: active.map(b => ({ id: b.id, status: b.status, sent: b.sent, received: b.received, gaps: b.gaps, errors: b.errors, dispatchP50Ms: percentile(b.dispatchMs, 0.5), dispatchP95Ms: percentile(b.dispatchMs, 0.95), rttP50Ms: percentile(b.rtts, 0.5), rttP95Ms: percentile(b.rtts, 0.95) })),
           peerIds: p.map(x => x.id), pageVisibility: document.visibilityState,
-          fps, frameP95Ms,
+          fps, frameP95Ms: frameP95,
         });
       }, 5000);
     };
