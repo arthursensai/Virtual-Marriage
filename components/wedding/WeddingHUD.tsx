@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { Gamepad2 } from 'lucide-react';
 import type { Role } from '@/lib/types';
 
 export interface HudPlayer {
@@ -25,6 +26,10 @@ interface Props {
   onCustomize: () => void;
   overview: boolean;
   onOverview: () => void;
+  /** ألعاب الحفل المصغّرة: يظهر الزر فقط إن مُرّر onGames */
+  onGames?: () => void;
+  gamesOpen?: boolean;
+  gamesAttention?: number;
 }
 
 const BADGE: Record<Role, string> = { groom: '🤵', bride: '👰', guest: '' };
@@ -64,6 +69,17 @@ export default function WeddingHUD(p: Props) {
         <button className={'hud-btn' + (p.overview ? ' on' : '')} onClick={p.onOverview} aria-label="عرض الخريطة كاملة" aria-pressed={p.overview}>
           🗺️
         </button>
+        {p.onGames && (
+          <button
+            className={'hud-btn' + (p.gamesOpen ? ' on' : '')}
+            onClick={p.onGames}
+            aria-label={p.gamesAttention ? `ألعاب الحفل، ${p.gamesAttention} بانتظارك` : 'ألعاب الحفل'}
+            aria-pressed={!!p.gamesOpen}
+          >
+            <Gamepad2 size={20} strokeWidth={1.8} aria-hidden="true" />
+            {!!p.gamesAttention && p.gamesAttention > 0 && <span className="hud-badge">{p.gamesAttention > 9 ? '9+' : p.gamesAttention}</span>}
+          </button>
+        )}
         {p.canToggleNight && (
           <button className="hud-btn" onClick={p.onNight} aria-label="تبديل الليل والنهار">
             {p.night ? '🌙' : '☀️'}

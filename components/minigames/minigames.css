@@ -1,0 +1,644 @@
+/*
+ * ألعاب الحفل المصغّرة — تعتمد متغيّرات الهوية الحالية (--gold, --line, --chip, --muted, --rose ...)
+ * من globals.css و ui-refresh.css، وكل الأصناف تبدأ بـ mg- حتى لا تتعارض مع الواجهة الحالية.
+ */
+
+/* ---------- اللوحة: نفس بطاقة .panel الحالية، لكن بارتفاع يتبع المحتوى ---------- */
+.panel.mg-panel {
+  z-index: 5;
+  inset-block-end: auto;
+  width: 372px;
+  max-height: calc(100% - 76px - env(safe-area-inset-top, 0px));
+  border-radius: 22px;
+  outline: none;
+}
+
+.mg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.025);
+}
+.mg-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: #fff5e8;
+  font-size: 1.02rem;
+  font-weight: 800;
+}
+.mg-head h2 svg {
+  color: var(--gold);
+}
+.mg-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--muted);
+}
+.mg-close:hover {
+  border-color: var(--line);
+  background: rgba(228, 197, 141, 0.08);
+  color: var(--ink);
+}
+
+.mg-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+.mg-h {
+  margin: 4px 0 -2px;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+.mg-note,
+.mg-err,
+.mg-warn,
+.mg-hidden-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.7;
+}
+.mg-note {
+  color: var(--muted);
+}
+.mg-note.on {
+  color: var(--gold);
+}
+.mg-note code,
+.mg-warn code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 0.8rem;
+}
+.mg-err {
+  padding: 10px 12px;
+  border: 1px solid rgba(233, 154, 168, 0.35);
+  border-radius: 12px;
+  background: rgba(150, 65, 83, 0.14);
+  color: #f3c4cb;
+}
+.mg-warn {
+  padding: 10px 12px;
+  border: 1px solid rgba(228, 197, 141, 0.32);
+  border-radius: 12px;
+  background: rgba(228, 197, 141, 0.07);
+  color: #ecd9b3;
+}
+.mg-warn svg,
+.mg-hidden-note svg {
+  flex: none;
+  margin-top: 4px;
+}
+.mg-hidden-note {
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.mg-hidden-note svg {
+  margin-top: 0;
+}
+
+/* ---------- الأزرار ---------- */
+.mg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 16px;
+  cursor: pointer;
+  border: 1px solid rgba(255, 239, 207, 0.28);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f0d7a8, #d4ad70);
+  color: #21180d;
+  font-size: 0.94rem;
+  font-weight: 800;
+}
+.mg-btn.small {
+  min-height: 40px;
+  padding: 0 13px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+}
+.mg-btn.ghost {
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font-weight: 700;
+}
+.mg-btn.ghost:hover:not(:disabled) {
+  border-color: rgba(228, 197, 141, 0.55);
+  background: rgba(228, 197, 141, 0.09);
+}
+.mg-btn.danger {
+  border-color: rgba(233, 154, 168, 0.5);
+  background: rgba(150, 65, 83, 0.35);
+  color: #ffdfe4;
+}
+.mg-btn:hover:not(:disabled):not(.ghost) {
+  transform: translateY(-1px);
+}
+.mg-btn:disabled {
+  opacity: 0.5;
+}
+.mg-actions,
+.mg-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mg-actions {
+  justify-content: center;
+}
+.mg-btn:focus-visible,
+.mg-kind:focus-visible,
+.mg-cell:focus-visible,
+.mg-pick:focus-visible,
+.mg-close:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* ---------- بطاقات التحدّي والانتظار والإشعارات ---------- */
+.mg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(228, 197, 141, 0.32);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(228, 197, 141, 0.09), rgba(228, 197, 141, 0.03));
+}
+.mg-card-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  line-height: 1.7;
+  font-size: 0.93rem;
+}
+.mg-card-text svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--gold);
+}
+.mg-card-text b {
+  color: #fff5e8;
+}
+.mg-spin {
+  animation: mg-spin 1s linear infinite;
+}
+.mg-note .mg-spin {
+  margin-top: 4px;
+  flex: none;
+}
+
+/* ---------- الإشعار العائم (اللوحة مغلقة) ---------- */
+.mg-toast {
+  position: absolute;
+  z-index: 5;
+  top: calc(66px + env(safe-area-inset-top, 0px));
+  inset-inline: 12px;
+  width: min(380px, calc(100% - 24px));
+  margin-inline: auto;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: rgba(19, 16, 21, 0.94);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: mg-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mg-more {
+  margin: 2px 12px 8px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* ---------- القائمة: اختيار اللعبة واللاعبين ---------- */
+.mg-kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.mg-kind {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 12px;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--chip);
+  color: var(--ink);
+  text-align: start;
+}
+.mg-kind small {
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+.mg-kind-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 2px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(228, 197, 141, 0.08);
+  color: var(--gold);
+}
+.mg-kind:hover {
+  border-color: rgba(228, 197, 141, 0.55);
+}
+.mg-kind.on {
+  border-color: var(--gold);
+  background: rgba(228, 197, 141, 0.1);
+  box-shadow: 0 0 0 2px rgba(228, 197, 141, 0.2);
+}
+.mg-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mg-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 8px 6px 10px;
+  border: 1px solid rgba(228, 197, 141, 0.12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.mg-player.off {
+  opacity: 0.6;
+}
+.mg-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e5484d;
+}
+.mg-dot.on {
+  background: #3ddc84;
+}
+.mg-pname {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.mg-pname em {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-style: normal;
+  font-weight: 500;
+}
+.mg-offline {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* ---------- اللعبة ---------- */
+.mg-game {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mg-versus {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mg-seat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--chip);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.mg-seat.turn {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(228, 197, 141, 0.18);
+}
+.mg-seat-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.mg-seat-name em {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-style: normal;
+  font-weight: 500;
+}
+.mg-mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.mg-mark.X,
+.mg-cell.X {
+  color: var(--gold);
+}
+.mg-mark.O,
+.mg-cell.O {
+  color: #f3e8db;
+}
+.mg-status {
+  min-height: 1.7em;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.96rem;
+  font-weight: 700;
+  text-align: center;
+}
+.mg-status.on {
+  color: var(--gold);
+}
+
+.mg-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: min(100%, 288px);
+  margin-inline: auto;
+}
+.mg-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--chip);
+}
+.mg-cell:disabled {
+  cursor: default;
+}
+.mg-cell.can {
+  cursor: pointer;
+  border-color: rgba(228, 197, 141, 0.38);
+}
+.mg-cell.can:hover {
+  border-color: var(--gold);
+  background: rgba(228, 197, 141, 0.1);
+}
+.mg-cell svg {
+  animation: mg-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.mg-cell.win {
+  border-color: var(--gold);
+  background: rgba(228, 197, 141, 0.18);
+  box-shadow: 0 0 18px rgba(228, 197, 141, 0.22);
+}
+
+/* ---------- حجر ورقة مقص ---------- */
+.mg-score {
+  display: grid;
+  grid-template-columns: 1fr 0.8fr 1fr;
+  gap: 8px;
+}
+.mg-score > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 8px 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--chip);
+}
+.mg-score b {
+  color: #fff5e8;
+  font-size: 1.45rem;
+  line-height: 1.2;
+}
+.mg-score span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.mg-score .mid {
+  opacity: 0.85;
+}
+.mg-round {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+.mg-picks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.mg-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 86px;
+  padding: 8px 4px;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--chip);
+  color: var(--ink);
+  font-weight: 700;
+}
+.mg-pick svg {
+  color: var(--gold);
+}
+.mg-pick:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: rgba(228, 197, 141, 0.1);
+}
+.mg-pick:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.mg-pick.chosen {
+  border-color: var(--gold);
+  background: rgba(228, 197, 141, 0.16);
+  box-shadow: 0 0 0 2px rgba(228, 197, 141, 0.22);
+  opacity: 1;
+}
+.mg-reveal {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.mg-reveal.win {
+  border-color: rgba(228, 197, 141, 0.55);
+  background: rgba(228, 197, 141, 0.09);
+}
+.mg-reveal.lose {
+  border-color: rgba(233, 154, 168, 0.3);
+}
+.mg-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  animation: mg-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.mg-tile svg {
+  color: var(--gold);
+}
+.mg-tile span {
+  font-weight: 800;
+}
+.mg-tile small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+.mg-vs {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.mg-result {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  color: #fff5e8;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.mg-rematch {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---------- الجوال: ورقة سفلية بنفس سلوك .panel الحالي ---------- */
+@media (max-width: 720px) {
+  .panel.mg-panel {
+    inset-block: auto calc(8px + env(safe-area-inset-bottom, 0px));
+    inset-inline: 8px;
+    width: auto;
+    max-width: none;
+    max-height: min(78dvh, 620px);
+    border-radius: 22px 22px 18px 18px;
+  }
+  .mg-toast {
+    top: calc(112px + env(safe-area-inset-top, 0px));
+  }
+  .mg-body {
+    padding: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .mg-kinds {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ثلاثة أزرار فأكثر في جانب واحد من الشريط العلوي: نضغطها قليلًا على الجوال حتى لا تتجاوز عرض نصف الشاشة */
+@media (max-width: 720px) {
+  .hud-side:has(> .hud-btn:nth-child(4)) {
+    gap: 6px;
+  }
+  .hud-side:has(> .hud-btn:nth-child(4)) .hud-btn {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+@keyframes mg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes mg-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes mg-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mg-spin,
+  .mg-toast,
+  .mg-cell svg,
+  .mg-tile {
+    animation: none;
+  }
+}
