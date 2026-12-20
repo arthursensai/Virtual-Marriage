@@ -8,6 +8,8 @@ import WeddingChat from './WeddingChat';
 import WeddingControls from './WeddingControls';
 import WeddingHUD, { type HudPlayer } from './WeddingHUD';
 import DJPanel from './DJPanel';
+import MiniGameInvite from '@/components/minigames/MiniGameInvite';
+import MiniGamesPanel, { type LobbyPlayer } from '@/components/minigames/MiniGamesPanel';
 import type { StageHandle } from './WeddingScene';
 import { toRole, type Me } from './types';
 import { DEFAULT_LOOKS, cloneLook } from '@/lib/looks';
@@ -20,6 +22,7 @@ import { DJ_NPC } from '@/lib/npc/dj';
 import { isNearNPC } from '@/lib/npc/npc';
 import { useMusicSync } from '@/lib/music/musicSync';
 import { useChat } from '@/features/chat/useChat';
+import { useMiniGames } from '@/features/minigames/useMiniGames';
 import { getSupabase } from '@/lib/supabase';
 import { getWifeCode, setWeddingStatus, type WeddingStatus } from '@/lib/wedding';
 
@@ -71,6 +74,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
   const lastReact = useRef(0);
   const [nearDJ, setNearDJ] = useState(false);
   const [djOpen, setDjOpen] = useState(false);
+  const [gamesOpen, setGamesOpen] = useState(false);
 
   /* ---- حفظ محلي لمظهر المستخدم ---- */
   useEffect(() => {
@@ -199,6 +203,39 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
     if (unknownPid) void loadRoster();
   }, [unknownPid, loadRoster]);
 
+  /* ---- ألعاب الحفل المصغّرة (جدول mini_games + Realtime؛ الخادم هو الحكم، والحضور من Presence) ---- */
+  const mg = useMiniGames({ weddingId: me.weddingId, myPid: me.participantId });
+  const onlinePids = useMemo(() => {
+    const live = new Set(all.map((p) => p.id));
+    return new Set(people.filter((p) => live.has(p.userId)).map((p) => p.pid));
+  }, [all, people]);
+  const lobbyPlayers = useMemo<LobbyPlayer[]>(
+    () =>
+      people
+        .filter((p) => p.pid !== me.participantId)
+        .map((p) => ({ pid: p.pid, name: names[p.pid] || p.name || 'ضيف', role: p.role, online: onlinePids.has(p.pid) }))
+        .sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name)),
+    [people, names, onlinePids, me.participantId],
+  );
+  const unknownGamePid = mg.pids.some((pid) => !names[pid]);
+  useEffect(() => {
+    if (unknownGamePid) void loadRoster();
+  }, [unknownGamePid, loadRoster]);
+  const inviteCount = mg.incoming.length;
+  const prevInvites = useRef(0);
+  useEffect(() => {
+    if (inviteCount > prevInvites.current) ding();
+    prevInvites.current = inviteCount;
+  }, [inviteCount]);
+  const respondToInvite = useCallback(
+    async (gameId: string, accept: boolean) => {
+      const err = await mg.respond(gameId, accept);
+      if (!err && accept) setGamesOpen(true);
+      return err;
+    },
+    [mg.respond],
+  );
+
   /* ---- الحركة: من أتحكم به، وإرسال موضعي واستقبال مواضع الآخرين (مؤقتة عبر Broadcast) ---- */
   const localId = role === 'guest' ? id : role;
   const onMove = useCallback(
@@ -255,12 +292,12 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
       if (e.key.toLowerCase() !== 'e') return;
       const tag = (document.activeElement?.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea') return;
-      if (!nearDJ || chatOpen || panelOpen || djOpen) return;
+      if (!nearDJ || chatOpen || panelOpen || djOpen || gamesOpen) return;
       setDjOpen(true);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [nearDJ, chatOpen, panelOpen, djOpen]);
+  }, [nearDJ, chatOpen, panelOpen, djOpen, gamesOpen]);
 
   /* ---- تقدّم الحفل: بثّ فوري بدل الاعتماد على "الحضور" البطيء (محجوز لأشياء غير حرجة زمنيًا) ---- */
   const [remoteCer, setRemoteCer] = useState<Ceremony | null>(null);
@@ -458,13 +495,27 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
         onNight={toggleNight}
         chatOpen={chatOpen}
         unread={chat.unread}
-        onChat={() => setChatOpen((o) => !o)}
+        onChat={() => {
+          setGamesOpen(false);
+          setChatOpen((o) => !o);
+        }}
         panelOpen={panelOpen}
-        onCustomize={() => setPanelOpen((o) => !o)}
+        onCustomize={() => {
+          setGamesOpen(false);
+          setPanelOpen((o) => !o);
+        }}
         overview={overview}
         onOverview={() => setOverview((o) => !o)}
+        onGames={() => {
+          setChatOpen(false);
+          setPanelOpen(false);
+          setDjOpen(false);
+          setGamesOpen((o) => !o);
+        }}
+        gamesOpen={gamesOpen}
+        gamesAttention={gamesOpen ? 0 : mg.attention}
       />
-      <WeddingControls show={isGroom && room.status === 'online' && step < 0 && !panelOpen && !chatOpen} onStart={startCeremony} />
+      <WeddingControls show={isGroom && room.status === 'online' && step < 0 && !panelOpen && !chatOpen && !gamesOpen} onStart={startCeremony} />
 
       {room.status === 'connecting' && <div className="notice">جارٍ الاتصال بالغرفة…</div>}
       {room.status === 'error' && <div className="notice">تعذّر الاتصال بالغرفة. تحقّق من الإنترنت ومن إعدادات Realtime في Supabase.</div>}
@@ -617,9 +668,9 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
         </div>
       )}
 
-      {room.status === 'online' && !panelOpen && !chatOpen && !inCeremony && <Joystick onChange={(x, y) => stageRef.current?.setInput(x, y)} />}
+      {room.status === 'online' && !panelOpen && !chatOpen && !gamesOpen && !inCeremony && <Joystick onChange={(x, y) => stageRef.current?.setInput(x, y)} />}
 
-      {room.status === 'online' && nearDJ && !djOpen && !panelOpen && !chatOpen && (
+      {room.status === 'online' && nearDJ && !djOpen && !panelOpen && !chatOpen && !gamesOpen && (
         <button type="button" className="dj-prompt" onClick={() => setDjOpen(true)}>
           {DJ_NPC.label} — اضغط E للتفاعل (أو اضغط هنا)
         </button>
@@ -637,6 +688,19 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
           onPrev={djPrev}
         />
       )}
+
+      {gamesOpen && (
+        <MiniGamesPanel
+          mg={mg}
+          myPid={me.participantId}
+          names={names}
+          lobby={lobbyPlayers}
+          onlinePids={onlinePids}
+          roomOnline={room.status === 'online'}
+          onClose={() => setGamesOpen(false)}
+        />
+      )}
+      {!gamesOpen && <MiniGameInvite invites={mg.incoming} names={names} busy={mg.busy} onRespond={respondToInvite} />}
 
       {chatOpen && <WeddingChat rows={chat.rows} names={names} myPid={me.participantId} onSend={chat.send} onClose={() => setChatOpen(false)} />}
 
