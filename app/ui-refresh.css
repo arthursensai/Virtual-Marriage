@@ -461,3 +461,78 @@ button>svg.ic,.tabs svg.ic,.chat-head svg.ic{margin-inline-end:6px}
 .hud-btn>svg.ic,.reacts button>svg.ic,.dj-controls button>svg.ic,.chat-x>svg.ic,.chat-send>svg.ic{margin:0}
 .reacts button{color:var(--gold)}
 .hud-couple em svg{display:block}
+
+.music-unlock{position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 124px);width:auto;white-space:nowrap}
+
+.acceptance-status {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.acceptance-status span {
+  padding: 7px 12px;
+  border: 1px solid rgba(228, 197, 141, .2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .035);
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.acceptance-status span.accepted {
+  border-color: rgba(228, 197, 141, .65);
+  background: rgba(228, 197, 141, .12);
+  color: var(--gold);
+}
+
+.acceptance-complete {
+  margin: 10px 0 0;
+  color: var(--gold);
+  font-weight: 700;
+  text-align: center;
+}
+.vow-progress {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 auto 14px;
+  font-size: 0.82rem;
+}
+
+.vow-progress span {
+  padding: 6px 12px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 999px;
+  color: rgba(255,255,255,.58);
+  transition: background .25s ease, color .25s ease, border-color .25s ease;
+}
+
+.vow-progress span.active {
+  color: #fff;
+  background: rgba(212,175,120,.18);
+  border-color: rgba(212,175,120,.65);
+}
+
+.vow-progress span.done {
+  color: #d8c3a2;
+  border-color: rgba(212,175,120,.35);
+}
+
+.vow-card {
+  animation: vowReveal .42s ease both;
+  transform-origin: center;
+}
+
+.vow-hint {
+  margin: 10px 0 0;
+  color: rgba(255,255,255,.65);
+  font-size: .88rem;
+  text-align: center;
+}
+
+@keyframes vowReveal {
+  from { opacity: 0; transform: translateY(9px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+

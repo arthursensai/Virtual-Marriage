@@ -39,28 +39,37 @@ interface UseMusicSyncOpts {
   presenceBaseline: MusicState | null;
   /** هل هذا العميل مخوَّل بالتحكّم (عريس/عروس) */
   canControl: boolean;
+  /** جهاز واحد فقط يرسل النبضات وينتقل للمقطع التالي */
+  isLeader: boolean;
 }
 
 export function useMusicSync(opts: UseMusicSyncOpts) {
   const [state, setState] = useState<MusicState>(DEFAULT_MUSIC_STATE);
-  const seededRef = useRef(false);
-  const { roomOn, roomSend, roomOnline, presenceBaseline, canControl } = opts;
+  const stateRef = useRef(state);
+  const { roomOn, roomSend, roomOnline, presenceBaseline, canControl, isLeader } = opts;
 
-  /* التقاط أول حالة معروفة من Presence عند الانضمام (قبل أي بثّ مباشر) */
+  /* updatedAt رقم إصدار تصاعدي: الأقدم يُهمل. و startedAt يُعاد ضبطه بساعة هذا
+     الجهاز لأن ساعات الهواتف قد تختلف بدقائق */
+  const apply = useCallback((s: MusicState) => {
+    stateRef.current = s;
+    setState(s);
+  }, []);
+  const receive = useCallback(
+    (s: MusicState) => apply({ ...s, startedAt: s.playing ? Date.now() : null }),
+    [apply],
+  );
+
+  /* من Presence: للمنضم المتأخر وبعد إعادة الاتصال */
   useEffect(() => {
-    if (seededRef.current) return;
-    if (!presenceBaseline || !presenceBaseline.trackId) return;
-    seededRef.current = true;
-    setState(presenceBaseline);
-  }, [presenceBaseline]);
+    if (presenceBaseline?.trackId && presenceBaseline.updatedAt > stateRef.current.updatedAt) receive(presenceBaseline);
+  }, [presenceBaseline, receive]);
 
-  /* الاستماع لبثّ التحكّم اللحظي — يطبَّق فورًا لدى كل المتصلين */
   useEffect(() => {
     roomOn('music', (payload) => {
-      seededRef.current = true;
-      setState(payload as MusicState);
+      const s = payload as MusicState;
+      if (s.updatedAt >= stateRef.current.updatedAt) receive(s);
     });
-  }, [roomOn]);
+  }, [roomOn, receive]);
 
   /* دفع الحالة الحالية إلى مدير التشغيل الفعلي في كل مرة تتغيّر */
   useEffect(() => {
@@ -69,59 +78,59 @@ export function useMusicSync(opts: UseMusicSyncOpts) {
     musicManager.applyRemote(state.trackId, state.playing, pos);
   }, [state]);
 
-  /* إعادة مزامنة دورية من الجهاز المتحكّم فقط: تصحّح انحراف الساعة بين الجوالين
-     وأي انجراف تراكمي بالتشغيل، بدل ما تعتمد فقط على لحظات التشغيل/الإيقاف/التبديل */
+  /* نبضة كل 5 ثوانٍ (حتى أثناء الإيقاف) من القائد فقط */
   useEffect(() => {
-    if (!canControl || !roomOnline || !state.playing || !state.trackId) return;
+    if (!isLeader || !roomOnline) return;
     const iv = setInterval(() => {
-      setState((s) => {
-        if (!s.playing || !s.trackId) return s;
-        const pos = computePosition(s, Date.now());
-        const next = { ...s, startedAt: Date.now(), positionAtStart: pos, updatedAt: Date.now() };
-        roomSend('music', next);
-        return next;
-      });
-    }, 12000);
+      const s = stateRef.current;
+      if (!s.trackId) return;
+      const next = { ...s, startedAt: s.playing ? Date.now() : null, positionAtStart: computePosition(s, Date.now()) };
+      apply(next);
+      roomSend('music', next);
+    }, 5000);
     return () => clearInterval(iv);
-  }, [canControl, roomOnline, state.playing, state.trackId, roomSend]);
+  }, [isLeader, roomOnline, roomSend, apply]);
 
-  const broadcast = useCallback(
-    (next: MusicState) => {
-      setState(next);
+  const command = useCallback(
+    (trackId: string, playing: boolean, positionAtStart: number) => {
+      if (!canControl) return;
+      const now = Date.now();
+      const next = { trackId, playing, positionAtStart, startedAt: playing ? now : null, updatedAt: Math.max(now, stateRef.current.updatedAt + 1) };
+      apply(next);
       if (roomOnline) roomSend('music', next);
     },
-    [roomOnline, roomSend],
+    [canControl, roomOnline, roomSend, apply],
   );
 
-  const playTrack = useCallback(
-    (trackId: string) => {
-      if (!canControl) return;
-      broadcast({ trackId, playing: true, startedAt: Date.now(), positionAtStart: 0, updatedAt: Date.now() });
-    },
-    [broadcast, canControl],
-  );
-
+  const playTrack = useCallback((id: string) => command(id, true, 0), [command]);
   const resume = useCallback(() => {
-    if (!canControl || !state.trackId) return;
-    broadcast({ ...state, playing: true, startedAt: Date.now(), positionAtStart: computePosition(state, Date.now()), updatedAt: Date.now() });
-  }, [broadcast, canControl, state]);
-
+    const s = stateRef.current;
+    if (s.trackId) command(s.trackId, true, computePosition(s, Date.now()));
+  }, [command]);
   const pause = useCallback(() => {
-    if (!canControl || !state.trackId) return;
-    broadcast({ ...state, playing: false, startedAt: null, positionAtStart: computePosition(state, Date.now()), updatedAt: Date.now() });
-  }, [broadcast, canControl, state]);
+    const s = stateRef.current;
+    if (s.trackId) command(s.trackId, false, computePosition(s, Date.now()));
+  }, [command]);
+  const step = useCallback(
+    (dir: 1 | -1) => {
+      const t = adjacentTrack(stateRef.current.trackId, dir);
+      if (t) command(t.id, true, 0);
+    },
+    [command],
+  );
+  const next = useCallback(() => step(1), [step]);
+  const prev = useCallback(() => step(-1), [step]);
 
-  const next = useCallback(() => {
-    if (!canControl) return;
-    const t = adjacentTrack(state.trackId, 1);
-    if (t) broadcast({ trackId: t.id, playing: true, startedAt: Date.now(), positionAtStart: 0, updatedAt: Date.now() });
-  }, [broadcast, canControl, state.trackId]);
+  useEffect(() => {
+    if (!musicManager) return;
+    musicManager.onEnded = isLeader ? next : null;
+    return () => {
+      musicManager.onEnded = null;
+    };
+  }, [isLeader, next]);
 
-  const prev = useCallback(() => {
-    if (!canControl) return;
-    const t = adjacentTrack(state.trackId, -1);
-    if (t) broadcast({ trackId: t.id, playing: true, startedAt: Date.now(), positionAtStart: 0, updatedAt: Date.now() });
-  }, [broadcast, canControl, state.trackId]);
+  /* أوقف الصوت عند مغادرة الغرفة */
+  useEffect(() => () => musicManager?.stop(), []);
 
   return { musicState: state, playTrack, resume, pause, next, prev };
 }

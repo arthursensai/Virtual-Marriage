@@ -8,15 +8,22 @@ import { mix, shade } from './color';
  * - وحدة العالم = U بكسل-آرت. لا تعتمد على three.js.
  */
 export const U = 20;
-export const X0 = -12;
-export const Z0 = -9;
-export const WU = 24;
-export const HU = 31;
+export const X0 = -22;
+export const Z0 = -13;
+export const WU = 44;
+export const HU = 35;
+/** مقاس وموضع رسمة قاعة الحفل الأصلية داخل العالم الأكبر */
+const IX0 = -12;
+const IZ0 = -9;
+const IWU = 24;
+const IHU = 31;
+/** مرج مفتوح بلا عوائق، مخصّص لاحقًا لألعاب المطاردة */
+export const PLAY_AREA = { minX: 11.5, maxX: 20.5, minZ: -3.5, maxZ: 13.6 };
 
 /** أقصى حد جنوبي للعريس/العروسة قبل بدء الحفل فقط (غرفة خاصة خلف الضيوف) */
 export const BACKSTAGE_MAX_Z = 17.4;
 
-export const BOUNDS = { minX: -9.2, maxX: 9.2, minZ: -4.6, maxZ: 13.6 };
+export const BOUNDS = { minX: -20.5, maxX: 20.5, minZ: -10.8, maxZ: 13.6 };
 
 export interface Obstacle2D {
   x: number;
@@ -31,6 +38,15 @@ const ALTAR = { x: 0, z: -0.5, r: 2.9 };
 const GOLD = '#d8b55a';
 
 /* ---------- عوائق التصادم ---------- */
+const TREES: [number, number][] = [
+  ...[-9, -5.5, -2, 2, 5.5, 9].map((x, i): [number, number] => [x, -7 + (i % 2) * 0.4]),
+  [-19.5, -9.5], [-15, -9.8], [-11, -9.2], [11, -9.2], [15, -9.8], [19.5, -9.5],
+  [-19.8, -4], [-19.8, 1], [-19.8, 9], [-19.8, 12.8], [-12.5, -4.5],
+];
+const TABLES: [number, number][] = [[-16.5, -0.5], [-13, 2], [-16.5, 8.5], [-13, 11]];
+const BEDS: [number, number][] = [[-17, 4.6], [-12.5, 6.8], [-6, -8.8], [6, -8.8]];
+const LAMPS: [number, number][] = [[-11, -1.5], [-11, 12], [-18.5, 6], [0, -9.3], [-13, -7], [13, -7], [11, -3.8], [20.7, -3.8], [11, 13.8], [20.7, 13.8]];
+
 export const OBSTACLES_2D: Obstacle2D[] = (() => {
   const list: Obstacle2D[] = [];
   for (const side of [-1, 1]) for (const col of [1.75, 2.6]) for (let row = 0; row < 4; row++) list.push({ x: side * col, z: 2.6 + row * 1.5, r: 0.3 });
@@ -41,10 +57,19 @@ export const OBSTACLES_2D: Obstacle2D[] = (() => {
   [-1.6, -0.8, 0, 0.8, 1.6].forEach((k) => list.push({ x: -6.2 + k, z: -3.6, r: 0.55 })); // خلفية التصوير
   [[-3.6, -1.9], [3.6, -1.9], [-3.9, 0.9], [3.9, 0.9]].forEach(([x, z]) => list.push({ x, z, r: 0.5 })); // الشجيرات
   list.push({ x: DJ_BOOTH.x, z: DJ_BOOTH.z, r: 0.9 }); // منصّة الدي جي
+  // السياج الشمالي المرسوم صار حاجزًا فعليًا، والعبور من الممرين الجانبيين
+  for (let x = -9.6; x <= 9.61; x += 0.48) list.push({ x, z: -5.45, r: 0.3 });
+  TREES.forEach(([x, z]) => list.push({ x, z, r: 0.35 }));
+  TABLES.forEach(([x, z]) => list.push({ x, z, r: 0.8 }));
+  BEDS.forEach(([x, z]) => list.push({ x, z, r: 0.75 }));
+  LAMPS.forEach(([x, z]) => list.push({ x, z, r: 0.2 }));
   return list;
 })();
 
 export const STATIONS = [
+  { label: '🥂 جلسة الضيوف', x: -14.8, z: 5, up: 30 },
+  { label: '🌿 ممشى الحديقة', x: 0, z: -9.3, up: 50 },
+  { label: '🏃 ساحة اللعب', x: 16, z: 5, up: 10 },
   { label: '💃 ساحة الرقص', x: DANCE.x, z: DANCE.z - 2.4, up: 4 },
   { label: '🎧 الدي جي', x: DJ_BOOTH.x, z: DJ_BOOTH.z - 1.5, up: 40 },
   { label: '🎂 الكعكة', x: -6.2, z: 5.6, up: 52 },
@@ -84,8 +109,8 @@ function mk(w: number, h: number) {
   return { cv, q: new Q(cv.getContext('2d')!) };
 }
 
-const ax = (x: number) => Math.round((x - X0) * U);
-const az = (z: number) => Math.round((z - Z0) * U);
+const ax = (x: number) => Math.round((x - IX0) * U);
+const az = (z: number) => Math.round((z - IZ0) * U);
 const FLOWERS = ['#ff8fb1', '#ffffff', '#ffc2d4', '#ffd166', '#e5537a'];
 
 /* ============================================================
@@ -94,8 +119,8 @@ const FLOWERS = ['#ff8fb1', '#ffffff', '#ffc2d4', '#ffd166', '#e5537a'];
 let groundCv: HTMLCanvasElement | null = null;
 
 function buildGround(): HTMLCanvasElement {
-  const W = WU * U;
-  const H = HU * U;
+  const W = IWU * U;
+  const H = IHU * U;
   const { cv, q } = mk(W, H);
   const rnd = rng(11);
 
@@ -668,6 +693,90 @@ function bushSprite(x: number, z: number, seed: number): Sprite {
   });
 }
 
+function treeSprite(): Sprite {
+  return sprite(44, 52, 22, 46, 0, 0, (q) => {
+    q.ell(22, 47, 13, 4, 'rgba(0,0,0,0.2)');
+    q.r(20, 36, 4, 11, '#6b4a2e');
+    q.disc(22, 26, 12, '#2a7a3f');
+    q.disc(16, 31, 8, '#2f8a46');
+    q.disc(28, 31, 8, '#256f38');
+    q.disc(19, 22, 7, '#43a35a');
+    q.disc(18, 20, 3, '#63c277');
+  });
+}
+function tableSprite(): Sprite {
+  return sprite(44, 34, 22, 24, 0, 0, (q) => {
+    q.ell(22, 26, 18, 6, 'rgba(0,0,0,0.2)');
+    for (const x of [4, 36]) {
+      q.r(x, 14, 5, 12, GOLD);
+      q.r(x, 20, 5, 3, '#8a6d2f');
+    }
+    q.ell(22, 22, 13, 6, '#d9cdb8');
+    q.ell(22, 17, 14, 7, '#fbf6ea');
+    q.ell(22, 17, 6, 3, GOLD);
+    q.disc(22, 13, 3, '#ff8fb1');
+  });
+}
+function bedSprite(): Sprite {
+  return sprite(40, 28, 20, 18, 0, 0, (q) => {
+    const rnd = rng(77);
+    q.ell(20, 18, 18, 9, GOLD);
+    q.ell(20, 17, 16, 8, '#2f7a40');
+    for (let i = 0; i < 28; i++) q.disc(8 + rnd() * 24, 11 + rnd() * 11, 1, FLOWERS[Math.floor(rnd() * FLOWERS.length)]);
+  });
+}
+function lampSprite(): Sprite {
+  return sprite(12, 38, 6, 34, 0, 0, (q) => {
+    q.ell(6, 35, 4, 2, 'rgba(0,0,0,0.2)');
+    q.r(5, 10, 2, 25, '#5a4630');
+    q.r(3, 4, 6, 7, '#3d2f20');
+    q.r(4, 5, 4, 5, '#ffcf6b');
+    q.r(3, 3, 6, 1, GOLD);
+  });
+}
+
+/** أرض العالم الكامل: حديقة وممرات حول رسمة القاعة الأصلية. تُبنى مرة واحدة */
+function buildWorldGround(): HTMLCanvasElement {
+  const { cv, q } = mk(WU * U, HU * U);
+  const wx = (x: number) => Math.round((x - X0) * U);
+  const wz = (z: number) => Math.round((z - Z0) * U);
+  const rect = (x1: number, z1: number, x2: number, z2: number, c: string) => q.r(wx(x1), wz(z1), wx(x2) - wx(x1), wz(z2) - wz(z1), c);
+  const rnd = rng(23);
+  rect(X0, Z0, X0 + WU, Z0 + HU, '#5aa64c');
+  for (let i = 0; i < 1400; i++) q.r(rnd() * cv.width, rnd() * cv.height, 2, 1, i % 2 ? '#4b9440' : '#6dbb5d');
+  q.g.drawImage(buildGround(), wx(IX0), wz(IZ0));
+  // ممرات حجرية بحواف ذهبية (تفتح أيضًا منفذين في السياج الشمالي)
+  const path = (x1: number, z1: number, x2: number, z2: number) => {
+    rect(x1 - 0.1, z1 - 0.1, x2 + 0.1, z2 + 0.1, GOLD);
+    rect(x1, z1, x2, z2, '#d9cdb8');
+  };
+  path(-12, -8.4, -10, 13.6);
+  path(10, -8.4, 12, 13.6);
+  path(-20, -8.4, 20, -7.8);
+  path(-18, 4.9, -10, 6.1);
+  // حدود ساحة اللعب
+  const a = PLAY_AREA;
+  for (let x = a.minX; x < a.maxX; x += 1) {
+    rect(x, a.minZ, x + 0.5, a.minZ + 0.12, GOLD);
+    rect(x, a.maxZ, x + 0.5, a.maxZ + 0.12, GOLD);
+  }
+  for (let z = a.minZ; z < a.maxZ; z += 1) rect(a.maxX, z, a.maxX + 0.12, z + 0.5, GOLD);
+  // سياج يحيط بالعالم
+  const hedge = (x: number, z: number) => {
+    q.disc(wx(x), wz(z), 13, '#256f38');
+    q.disc(wx(x) - 3, wz(z) - 4, 7, '#2f8a46');
+  };
+  for (let x = X0; x <= X0 + WU; x += 1) {
+    hedge(x, Z0 + 0.6);
+    if (Math.abs(x) > 12) hedge(x, 15);
+  }
+  for (let z = Z0; z <= 15; z += 1) {
+    hedge(X0 + 0.6, z);
+    hedge(X0 + WU - 0.6, z);
+  }
+  return cv;
+}
+
 let propsCache: Sprite[] | null = null;
 export function getProps(): Sprite[] {
   if (propsCache) return propsCache;
@@ -677,6 +786,12 @@ export function getProps(): Sprite[] {
   list.push(archSprite(), cakeSprite(), giftSprite(), fountainSprite(), photoSprite(), gateSprite(), djSprite());
   [[-3.6, -1.9], [3.6, -1.9], [-3.9, 0.9], [3.9, 0.9]].forEach(([x, z], k) => list.push(bushSprite(x, z, 30 + k)));
   [[-9, -4.9], [9, -4.9], [-9, 13.4], [9, 13.4], [-2, 13.5], [2, 13.5]].forEach(([x, z], k) => list.push(bushSprite(x, z, 60 + k)));
+  // مجسّم واحد لكل نوع يُعاد استخدامه (أداء أفضل على الجوال)
+  const place = (s: Sprite, at: [number, number][]) => at.forEach(([x, z]) => list.push({ ...s, x, z }));
+  place(treeSprite(), TREES);
+  place(tableSprite(), TABLES);
+  place(bedSprite(), BEDS);
+  place(lampSprite(), LAMPS);
   propsCache = list;
   return list;
 }
@@ -762,6 +877,7 @@ function lights(t: number) {
   LANTERNS.forEach(([x, z]) => list.push({ x, z, up: 28, r: 3.2, c: '255,207,107', a: 0.5 }));
   list.push({ x: 0, z: 14.05, up: 54, r: 4.5, c: '255,207,107', a: 0.55 });
   list.push({ x: ALTAR.x, z: ALTAR.z, up: 20, r: 5, c: '255,226,170', a: 0.4 });
+  LAMPS.forEach(([x, z]) => list.push({ x, z, up: 27, r: 2.6, c: '255,207,107', a: 0.4 }));
   const hue = (t * 60) % 360;
   list.push({ x: DANCE.x, z: DANCE.z, up: 0, r: 4, c: `${Math.round(200 + 55 * Math.sin(hue / 57))},${Math.round(100 + 90 * Math.sin(hue / 31 + 2))},${Math.round(200 + 55 * Math.sin(hue / 43 + 4))}`, a: 0.5 });
   list.push({ x: 6.4, z: 0.8, up: 18, r: 3, c: '120,220,255', a: 0.3 });
@@ -780,7 +896,7 @@ export function renderVenue(g: CanvasRenderingContext2D, v: View, items: DrawIte
   g.fillStyle = '#4b9440';
   g.fillRect(0, 0, w, h);
 
-  if (!groundCv) groundCv = buildGround();
+  if (!groundCv) groundCv = buildWorldGround();
   const o = P(X0, Z0);
   g.drawImage(groundCv, o.x, o.y, snap(WU * S), snap(HU * S));
 

@@ -32,6 +32,10 @@ class MusicManager {
     errored: false,
     needsUserGesture: false,
   };
+  /** هل المطلوب حاليًا أن يكون الصوت شغّالًا */
+  private want = false;
+  /** تستدعى عند انتهاء المقطع؛ طبقة المزامنة وحدها تقرر الانتقال */
+  onEnded: (() => void) | null = null;
   private posTimer: ReturnType<typeof setInterval> | null = null;
 
   private ensureAudio(): HTMLAudioElement | null {
@@ -43,7 +47,12 @@ class MusicManager {
       el.addEventListener('loadstart', () => this.patch({ loading: true, errored: false }));
       el.addEventListener('canplay', () => this.patch({ loading: false }));
       el.addEventListener('error', () => this.patch({ loading: false, errored: true, playing: false }));
-      el.addEventListener('ended', () => this.next());
+      el.addEventListener('ended', () => this.onEnded?.());
+      el.addEventListener('playing', () => this.patch({ playing: true, needsUserGesture: false, errored: false }));
+      el.addEventListener('pause', () => {
+        // إيقاف من النظام (مكالمة، سماعة، خلفية): أظهر زر التفعيل
+        if (el.paused) this.patch({ playing: false, needsUserGesture: this.want && !el.ended });
+      });
       el.addEventListener('durationchange', () => this.patch({ duration: el.duration || 0 }));
       this.audio = el;
       this.posTimer = setInterval(() => {
@@ -82,7 +91,7 @@ class MusicManager {
   private loadTrack(track: WeddingTrack, atSeconds: number, autoplay: boolean) {
     const el = this.ensureAudio();
     if (!el) return;
-    if (el.src !== window.location.origin + track.url && !el.src.endsWith(track.url)) {
+    if (this.state.errored || !el.src.endsWith(track.url)) {
       el.src = track.url;
     }
     this.patch({ track, position: atSeconds, errored: false });
@@ -91,27 +100,37 @@ class MusicManager {
     } catch {
       /* قد يفشل قبل اكتمال التحميل، سنعيد الضبط عند canplay إذا لزم */
     }
+    this.want = autoplay;
     if (autoplay) void this.play();
-    else this.patch({ playing: false });
+    else {
+      el.pause();
+      this.patch({ playing: false, needsUserGesture: false });
+    }
   }
 
   async play(): Promise<void> {
     const el = this.ensureAudio();
     if (!el) return;
-    if (!el.src && this.state.track) el.src = this.state.track.url;
+    if (this.state.track && (!el.src || this.state.errored)) el.src = this.state.track.url;
     if (!el.src) return;
+    this.want = true;
+    const src = el.src;
     try {
       await el.play();
-      this.patch({ playing: true, needsUserGesture: false });
-    } catch {
-      // سياسات التشغيل التلقائي في المتصفح تمنع التشغيل قبل تفاعل المستخدم
-      this.patch({ playing: false, needsUserGesture: true });
+      if (!this.want) el.pause();
+      else this.patch({ playing: true, needsUserGesture: false });
+    } catch (e) {
+      // تجاهل الإلغاء الناتج عن تبديل المقطع أو الإيقاف السريع
+      if (!this.want || el.src !== src || (e as Error).name === 'AbortError') return;
+      const blocked = (e as Error).name === 'NotAllowedError';
+      this.patch({ playing: false, needsUserGesture: blocked, errored: !blocked });
     }
   }
 
   pause() {
+    this.want = false;
     this.audio?.pause();
-    this.patch({ playing: false });
+    this.patch({ playing: false, needsUserGesture: false });
   }
 
   seekTo(seconds: number) {
@@ -125,20 +144,12 @@ class MusicManager {
     this.patch({ position: seconds });
   }
 
-  next() {
-    const list = WEDDING_TRACKS;
-    const cur = this.state.track;
-    const i = cur ? list.findIndex((t) => t.id === cur.id) : -1;
-    const nextTrack = list[(i + 1 + list.length) % list.length];
-    if (nextTrack) this.loadTrack(nextTrack, 0, this.state.playing);
-  }
-
-  prev() {
-    const list = WEDDING_TRACKS;
-    const cur = this.state.track;
-    const i = cur ? list.findIndex((t) => t.id === cur.id) : 0;
-    const prevTrack = list[(i - 1 + list.length) % list.length];
-    if (prevTrack) this.loadTrack(prevTrack, 0, this.state.playing);
+  /** إيقاف كامل عند مغادرة الغرفة */
+  stop() {
+    this.pause();
+    this.audio?.removeAttribute('src');
+    this.audio?.load();
+    this.patch({ track: null, position: 0, duration: 0, loading: false, errored: false });
   }
 
   /** تُستخدم من طبقة المزامنة: طبّق حالة موسيقى مشتركة قادمة من الشبكة */
@@ -156,9 +167,13 @@ class MusicManager {
     }
     // نفس المقطع: صحّح الانحراف الزمني فقط إن كان واضحًا، لا نلمس التشغيل كل نبضة
     const drift = Math.abs((this.audio?.currentTime ?? 0) - positionSeconds);
-    if (drift > 1.2) this.seekTo(positionSeconds);
-    if (playing && !this.state.playing) void this.play();
-    if (!playing && this.state.playing) this.pause();
+    if (drift > 2) this.seekTo(positionSeconds);
+    const dur = this.audio?.duration || 0;
+    if (!playing) {
+      if (this.want) this.pause();
+    } else if (!(dur && positionSeconds >= dur - 1) && (!this.want || this.audio?.paused) && !this.state.needsUserGesture) {
+      void this.play();
+    }
   }
 
   dispose() {

@@ -9,6 +9,7 @@ import WeddingChat from './WeddingChat';
 import WeddingControls from './WeddingControls';
 import WeddingHUD, { type HudPlayer } from './WeddingHUD';
 import DJPanel from './DJPanel';
+import MusicUnlock from './MusicUnlock';
 import MiniGameInvite from '@/components/minigames/MiniGameInvite';
 import MiniGamesPanel, { type LobbyPlayer } from '@/components/minigames/MiniGamesPanel';
 import type { StageHandle } from './WeddingScene';
@@ -173,12 +174,13 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
     roomOn,
     presenceBaseline: view.music,
     canControl: canControlMusic,
+    isLeader: role === 'groom' || (role === 'bride' && !view.hasGroom),
   });
   useEffect(() => {
-    // العريس فقط يحمل نسخة الموسيقى الحالية في Presence، لتصل لمن ينضم متأخرًا
-    if (!loaded || role !== 'groom') return;
+    // العريس والعروس يحملان حالة الموسيقى في Presence لمن ينضم متأخرًا
+    if (!loaded || !canControlMusic) return;
     roomUpdate({ ...mine, music: musicState });
-  }, [loaded, role, mine, musicState, roomUpdate]);
+  }, [loaded, canControlMusic, mine, musicState, roomUpdate]);
 
   /* ---- قائمة اللاعبين (متصل/غير متصل) وأسماء المرسلين ---- */
   const players = useMemo<HudPlayer[]>(() => {
@@ -309,7 +311,18 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
     if (role === 'groom' && room.status === 'online') roomSend('ceremony', cer);
   }, [role, room.status, cer, roomSend]);
 
-  const ceremony = role === 'groom' ? cer : remoteCer && (!view.ceremony || remoteCer.stepStartedAt >= view.ceremony.stepStartedAt) ? remoteCer : view.ceremony;
+  const sharedCer = role === 'groom' ? cer : remoteCer && (!view.ceremony || remoteCer.stepStartedAt >= view.ceremony.stepStartedAt) ? remoteCer : view.ceremony;
+  // stepStartedAt مسجّل بساعة هاتف العريس، وساعات الهواتف قد تختلف بدقائق.
+  // لذلك يبدأ كل جهاز مستقبِل توقيت المرحلة بساعته هو عند أول استلام لها.
+  const stepAnchors = useRef(new Map<string, number>());
+  let ceremony = sharedCer;
+  if (role !== 'groom' && sharedCer) {
+    const key = `${sharedCer.round}:${sharedCer.step}:${sharedCer.stepStartedAt}`;
+    let at = stepAnchors.current.get(key);
+    if (at === undefined) stepAnchors.current.set(key, (at = Date.now()));
+    ceremony = { ...sharedCer, stepStartedAt: at };
+  }
+
   const step = ceremony?.step ?? -1;
   const round = ceremony?.round ?? 0;
   const night = ceremony?.night ?? true;
@@ -673,6 +686,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
 
       {room.status === 'online' && !panelOpen && !chatOpen && !gamesOpen && !inCeremony && <Joystick onChange={(x, y) => stageRef.current?.setInput(x, y)} />}
 
+      <MusicUnlock />
       {room.status === 'online' && nearDJ && !djOpen && !panelOpen && !chatOpen && !gamesOpen && (
         <button type="button" className="dj-prompt" onClick={() => setDjOpen(true)}>
           {DJ_NPC.label} — اضغط E للتفاعل (أو اضغط هنا)

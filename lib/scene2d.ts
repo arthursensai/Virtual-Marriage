@@ -266,7 +266,7 @@ export class WeddingScene {
     return (U * pxm) / this.dpr;
   }
   private fitS() {
-    return Math.min(this.w / 21.6, this.h / 22.2);
+    return Math.min(this.w / WU, this.h / HU);
   }
   private crisp() {
     return !this.overview && this.zoomMul === null;
@@ -295,7 +295,7 @@ export class WeddingScene {
   private camGoal(step: number, S: number): { cx: number; cz: number } {
     let cx = 0;
     let cz = 4.5;
-    if (this.overview) return { cx: 0, cz: 4.5 };
+    if (this.overview) return { cx: X0 + WU / 2, cz: Z0 + HU / 2 };
     if (step === 0) {
       const g = this.ents.get('groom');
       cz = g ? g.z : 4;
@@ -326,6 +326,8 @@ export class WeddingScene {
     let nx = clamp(x, BOUNDS.minX, BOUNDS.maxX);
     let nz = clamp(z, BOUNDS.minZ, maxZ);
     if (nz > 14.0) nx = clamp(nx, -3.3, 3.3); // داخل سياج الغرفة الخاصة
+    // الغرفة الخلفية (جنوب البوابة) تبقى بعرضها الأصلي
+    if (nz > BOUNDS.maxZ) nx = clamp(nx, -9.2, 9.2);
     for (const o of OBSTACLES_2D) {
       const dx = nx - o.x;
       const dz = nz - o.z;

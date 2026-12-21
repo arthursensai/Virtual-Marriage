@@ -129,6 +129,7 @@ export class WeddingScene {
 
   private ceremony: SceneCeremony | null = null;
   private lastKey = '';
+  private bothAccepted = false;
 
   private hearts: { sp: THREE.Sprite; vy: number; life: number; delay: number }[] = [];
   private NC = 260;
@@ -624,6 +625,20 @@ export class WeddingScene {
     this.ceremony = c;
   }
 
+  setConsent(groomAccepted: boolean, brideAccepted: boolean) {
+    const accepted = groomAccepted && brideAccepted;
+    if (accepted && !this.bothAccepted) {
+      const groom = this.actors.groom;
+      const bride = this.actors.bride;
+      if (groom && bride) {
+        this.burstHeartsAt(groom.root.position.x, 2.3, groom.root.position.z, 6);
+        this.burstHeartsAt(bride.root.position.x, 2.3, bride.root.position.z, 6);
+      }
+      this.startConfetti(72);
+    }
+    this.bothAccepted = accepted;
+  }
+
   setViewShift(f: number) {
     this.viewShift = f;
     this.resize();
@@ -902,7 +917,7 @@ export class WeddingScene {
         b.root.position.set(lerp(0.85, 0.4, k), 0.12, -0.5);
         g.root.rotation.y = Math.PI / 2;
         b.root.rotation.y = Math.PI * 1.5;
-        if (step === 3) speaker = Math.floor(el / 2600) % 2 ? 'bride' : 'groom';
+        if (step === 3) speaker = el < 4200 ? 'groom' : 'bride';
         clap = step === 5;
       }
       animPerson(g, t, walking || walkG);
