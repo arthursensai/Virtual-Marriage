@@ -249,6 +249,7 @@ function Room({ code, me }: { code: string; me: Me }) {
   }, [roomOn, id]);
   const ceremony = view.ceremony;
   const step = ceremony?.step ?? -1;
+  const bothAccepted = view.groom.gates.a && view.bride.gates.a;
   const round = ceremony?.round ?? 0;
   const night = ceremony?.night ?? true;
   const elapsed = ceremony ? Math.max(0, now - ceremony.stepStartedAt) : 0;
@@ -389,6 +390,7 @@ function Room({ code, me }: { code: string; me: Me }) {
         onMove={onMove}
         guests={view.guests}
         ceremony={ceremony}
+        consent={{ groom: view.groom.gates.a, bride: view.bride.gates.a }}
         night={night}
         viewShift={viewShift}
         onStep={onStep}
@@ -526,6 +528,11 @@ function Room({ code, me }: { code: string; me: Me }) {
                     {view.bride.gates.a ? `✓ قبِلت ${b}` : `قبلتُ يا ${b} ✅`}
                   </button>
                 </div>
+                <div className="acceptance-status" aria-live="polite">
+                  <span className={view.groom.gates.a ? 'accepted' : ''}>{view.groom.gates.a ? '✓' : '○'} العريس</span>
+                  <span className={view.bride.gates.a ? 'accepted' : ''}>{view.bride.gates.a ? '✓' : '○'} العروس</span>
+                </div>
+                {bothAccepted && <p className="acceptance-complete">تم القبول من الطرفين — مبارك لكما! ✨</p>}
               </>
             )}
             {step === 3 && (

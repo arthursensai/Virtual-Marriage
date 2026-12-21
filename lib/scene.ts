@@ -129,6 +129,7 @@ export class WeddingScene {
 
   private ceremony: SceneCeremony | null = null;
   private lastKey = '';
+  private bothAccepted = false;
 
   private hearts: { sp: THREE.Sprite; vy: number; life: number; delay: number }[] = [];
   private NC = 260;
@@ -622,6 +623,20 @@ export class WeddingScene {
 
   setCeremony(c: SceneCeremony | null) {
     this.ceremony = c;
+  }
+
+  setConsent(groomAccepted: boolean, brideAccepted: boolean) {
+    const accepted = groomAccepted && brideAccepted;
+    if (accepted && !this.bothAccepted) {
+      const groom = this.actors.groom;
+      const bride = this.actors.bride;
+      if (groom && bride) {
+        this.burstHeartsAt(groom.root.position.x, 2.3, groom.root.position.z, 6);
+        this.burstHeartsAt(bride.root.position.x, 2.3, bride.root.position.z, 6);
+      }
+      this.startConfetti(72);
+    }
+    this.bothAccepted = accepted;
   }
 
   setViewShift(f: number) {
