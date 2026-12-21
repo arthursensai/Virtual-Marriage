@@ -917,7 +917,7 @@ export class WeddingScene {
         b.root.position.set(lerp(0.85, 0.4, k), 0.12, -0.5);
         g.root.rotation.y = Math.PI / 2;
         b.root.rotation.y = Math.PI * 1.5;
-        if (step === 3) speaker = Math.floor(el / 2600) % 2 ? 'bride' : 'groom';
+        if (step === 3) speaker = el < 4200 ? 'groom' : 'bride';
         clap = step === 5;
       }
       animPerson(g, t, walking || walkG);

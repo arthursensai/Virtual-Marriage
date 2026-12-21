@@ -253,6 +253,8 @@ function Room({ code, me }: { code: string; me: Me }) {
   const round = ceremony?.round ?? 0;
   const night = ceremony?.night ?? true;
   const elapsed = ceremony ? Math.max(0, now - ceremony.stepStartedAt) : 0;
+  const vowTurn = elapsed < 4200 ? 'groom' : 'bride';
+  const vowIndex = vowTurn === 'groom' ? 0 : 1;
 
   /* ---- مؤقّت خفيف + معالجات الأحداث ---- */
   useEffect(() => {
@@ -537,8 +539,17 @@ function Room({ code, me }: { code: string; me: Me }) {
             )}
             {step === 3 && (
               <>
-                <div className="quote"><b>{g}:</b> {view.groom.vow || '…'}</div>
-                <div className="quote"><b>{b}:</b> {view.bride.vow || '…'}</div>
+                <div className="vow-progress" aria-label="ترتيب الوعود">
+                  <span className={vowIndex === 0 ? 'active' : 'done'}>١. العريس</span>
+                  <span className={vowIndex === 1 ? 'active' : ''}>٢. العروس</span>
+                </div>
+                <div className="quote vow-card" key={vowTurn}>
+                  <b>{vowTurn === 'groom' ? g : b}:</b>{' '}
+                  {vowTurn === 'groom' ? (view.groom.vow || '…') : (view.bride.vow || '…')}
+                </div>
+                <p className="vow-hint" aria-live="polite">
+                  {vowTurn === 'groom' ? 'والآن يستهل العريس وعده…' : 'والآن جاء دور العروس…'}
+                </p>
               </>
             )}
             {step === 4 && (

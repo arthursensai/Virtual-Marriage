@@ -492,3 +492,46 @@ button>svg.ic,.tabs svg.ic,.chat-head svg.ic{margin-inline-end:6px}
   font-weight: 700;
   text-align: center;
 }
+.vow-progress {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 auto 14px;
+  font-size: 0.82rem;
+}
+
+.vow-progress span {
+  padding: 6px 12px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 999px;
+  color: rgba(255,255,255,.58);
+  transition: background .25s ease, color .25s ease, border-color .25s ease;
+}
+
+.vow-progress span.active {
+  color: #fff;
+  background: rgba(212,175,120,.18);
+  border-color: rgba(212,175,120,.65);
+}
+
+.vow-progress span.done {
+  color: #d8c3a2;
+  border-color: rgba(212,175,120,.35);
+}
+
+.vow-card {
+  animation: vowReveal .42s ease both;
+  transform-origin: center;
+}
+
+.vow-hint {
+  margin: 10px 0 0;
+  color: rgba(255,255,255,.65);
+  font-size: .88rem;
+  text-align: center;
+}
+
+@keyframes vowReveal {
+  from { opacity: 0; transform: translateY(9px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
