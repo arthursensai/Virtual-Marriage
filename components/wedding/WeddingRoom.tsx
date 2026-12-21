@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AvatarCustomizer from '@/components/avatar/AvatarCustomizer';
 import Certificate from './Certificate';
+import { useCeremony } from '@/features/useCeremony';
 import Joystick from './Joystick';
 import WeddingChat from './WeddingChat';
 import WeddingControls from './WeddingControls';
@@ -356,21 +357,13 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
     prevStep.current = step;
   }, [step]);
 
-  /* ---- الإيجاب/القبول والتوقيع: بثّ فوري كمان (نفس سبب تقدّم الحفل) ---- */
-  const [remoteGates, setRemoteGates] = useState<{ groom?: Gates; bride?: Gates }>({});
-  useEffect(() => {
-    roomOn('gates', (pl) => {
-      const p = pl as { role: 'groom' | 'bride'; gates: Gates };
-      if (p?.role !== 'groom' && p?.role !== 'bride') return;
-      setRemoteGates((s) => ({ ...s, [p.role]: p.gates }));
-    });
-  }, [roomOn]);
-  // لا نستخدم توقيعات Presence إن كانت تخص جولة أقدم من الجولة الحالية
-  const fresh = view.ceremony?.round === round;
-  const groomA = role === 'groom' ? myGates.a : remoteGates.groom?.round === round ? remoteGates.groom.a : fresh && view.groom.gates.a;
-  const groomS = role === 'groom' ? myGates.s : remoteGates.groom?.round === round ? remoteGates.groom.s : fresh && view.groom.gates.s;
-  const brideA = role === 'bride' ? myGates.a : remoteGates.bride?.round === round ? remoteGates.bride.a : fresh && view.bride.gates.a;
-  const brideS = role === 'bride' ? myGates.s : remoteGates.bride?.round === round ? remoteGates.bride.s : fresh && view.bride.gates.s;
+  /* ---- الإيجاب/القبول والتوقيع: من قاعدة البيانات ---- */
+  const db = useCeremony(me.weddingId, room.status === 'online');
+  const cur = db.row?.round === round ? db.row : null;
+  const groomA = !!cur?.groom_accepted_at;
+  const groomS = !!cur?.groom_signature;
+  const brideA = !!cur?.bride_accepted_at;
+  const brideS = !!cur?.bride_signature;
 
   const prevGates = useRef({ ga: groomA, ba: brideA, gs: groomS, bs: brideS });
   useEffect(() => {
@@ -387,13 +380,12 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
 
   /* ---- أفعال العريس ---- */
   const isGroom = role === 'groom';
-  const startCeremony = () => {
+  const startCeremony = async () => {
     unlockAudio();
-    const r = cer.round + 1;
-    setMyGates({ a: false, s: false, round: r });
-    setProxy((p) => ({ ...p, gates: { a: false, s: false, round: r } }));
+    const row = await db.start();
+    if (!row) return;
     setShowCert(true);
-    setCer({ round: r, step: 0, stepStartedAt: Date.now(), night: cer.night });
+    setCer((c) => ({ round: row.round, step: 0, stepStartedAt: Date.now(), night: c.night }));
   };
   /* حالة الحفل الدائمة في قاعدة البيانات (يغيّرها العريس فقط عبر دالة الخادم) */
   const lastStatus = useRef<WeddingStatus>('lobby');
@@ -407,25 +399,10 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
   const goStep = (s: number) => setCer((c) => ({ ...c, step: s, stepStartedAt: Date.now() }));
   const toggleNight = () => setCer((c) => ({ ...c, night: !c.night }));
 
-  const mark = (who: 'me' | 'proxy', key: 'a' | 's') => {
-    if (who === 'me') {
-      setMyGates((g) => {
-        const base = g.round === round ? g : { a: false, s: false, round };
-        const next = { ...base, [key]: true } as Gates;
-        roomSend('gates', { role, gates: next });
-        return next;
-      });
-    } else {
-      setProxy((p) => {
-        const base = p.gates.round === round ? p.gates : { a: false, s: false, round };
-        return { ...p, gates: { ...base, [key]: true } as Gates };
-      });
-    }
-  };
   const canClickG = isGroom;
   const canClickB = role === 'bride';
-  const clickG = (k: 'a' | 's') => mark('me', k);
-  const clickB = (k: 'a' | 's') => mark('me', k);
+  const clickG = (k: 'a' | 's') => void db.act(round, k === 's' ? g.slice(0, 40) : null);
+  const clickB = (k: 'a' | 's') => void db.act(round, k === 's' ? b.slice(0, 40) : null);
 
   const canNext =
     step === 0 ? elapsed >= WALK_MS :
@@ -664,6 +641,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
             )}
             {step === 5 && <div className="quote">أُعلنكما زوجين <b>ودّيّين</b>! بالرفاء والبنين، ومبروك للجميع 🎉</div>}
           </div>
+          {db.error && <p className="leader" role="alert">{db.error}</p>}
           <div className="c-actions">
             {isGroom ? (
               <button className="primary" disabled={!canNext} onClick={() => goStep(step + 1)}>
@@ -728,6 +706,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
           count={view.guests.length}
           isGroom={isGroom}
           onAgain={startCeremony}
+          downloadId={role !== 'guest' && cur?.completed_at ? me.weddingId : undefined}
           onLobby={() => goStep(-1)}
           onClose={() => setShowCert(false)}
         />
