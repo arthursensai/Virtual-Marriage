@@ -309,7 +309,17 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
     if (role === 'groom' && room.status === 'online') roomSend('ceremony', cer);
   }, [role, room.status, cer, roomSend]);
 
-  const ceremony = role === 'groom' ? cer : remoteCer && (!view.ceremony || remoteCer.stepStartedAt >= view.ceremony.stepStartedAt) ? remoteCer : view.ceremony;
+  const sharedCer = role === 'groom' ? cer : remoteCer && (!view.ceremony || remoteCer.stepStartedAt >= view.ceremony.stepStartedAt) ? remoteCer : view.ceremony;
+  // stepStartedAt مسجّل بساعة هاتف العريس، وساعات الهواتف قد تختلف بدقائق.
+  // لذلك يبدأ كل جهاز مستقبِل توقيت المرحلة بساعته هو عند أول استلام لها.
+  const stepAnchors = useRef(new Map<string, number>());
+  let ceremony = sharedCer;
+  if (role !== 'groom' && sharedCer) {
+    const key = `${sharedCer.round}:${sharedCer.step}:${sharedCer.stepStartedAt}`;
+    let at = stepAnchors.current.get(key);
+    if (at === undefined) stepAnchors.current.set(key, (at = Date.now()));
+    ceremony = { ...sharedCer, stepStartedAt: at };
+  }
   const step = ceremony?.step ?? -1;
   const round = ceremony?.round ?? 0;
   const night = ceremony?.night ?? true;
