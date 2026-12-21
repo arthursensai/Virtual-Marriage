@@ -461,3 +461,5 @@ button>svg.ic,.tabs svg.ic,.chat-head svg.ic{margin-inline-end:6px}
 .hud-btn>svg.ic,.reacts button>svg.ic,.dj-controls button>svg.ic,.chat-x>svg.ic,.chat-send>svg.ic{margin:0}
 .reacts button{color:var(--gold)}
 .hud-couple em svg{display:block}
+
+.music-unlock{position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 124px);width:auto;white-space:nowrap}

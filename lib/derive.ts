@@ -49,6 +49,7 @@ export function derive(all: Presence[]): RoomView {
     bride,
     guests: guestsP.map((p) => ({ id: p.id, name: p.name || 'ضيف', look: p.look, pos: p.pos })),
     count: all.length,
-    music: groomP?.music ?? null,
+    // الأحدث بين نسختي العريس والعروس
+    music: [groomP?.music, brideP?.music].reduce((a, b) => (b && (!a || b.updatedAt > a.updatedAt) ? b : a), null) ?? null,
   };
 }

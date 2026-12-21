@@ -9,6 +9,7 @@ import WeddingChat from './WeddingChat';
 import WeddingControls from './WeddingControls';
 import WeddingHUD, { type HudPlayer } from './WeddingHUD';
 import DJPanel from './DJPanel';
+import MusicUnlock from './MusicUnlock';
 import MiniGameInvite from '@/components/minigames/MiniGameInvite';
 import MiniGamesPanel, { type LobbyPlayer } from '@/components/minigames/MiniGamesPanel';
 import type { StageHandle } from './WeddingScene';
@@ -173,12 +174,13 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
     roomOn,
     presenceBaseline: view.music,
     canControl: canControlMusic,
+    isLeader: role === 'groom' || (role === 'bride' && !view.hasGroom),
   });
   useEffect(() => {
-    // العريس فقط يحمل نسخة الموسيقى الحالية في Presence، لتصل لمن ينضم متأخرًا
-    if (!loaded || role !== 'groom') return;
+    // العريس والعروس يحملان حالة الموسيقى في Presence لمن ينضم متأخرًا
+    if (!loaded || !canControlMusic) return;
     roomUpdate({ ...mine, music: musicState });
-  }, [loaded, role, mine, musicState, roomUpdate]);
+  }, [loaded, canControlMusic, mine, musicState, roomUpdate]);
 
   /* ---- قائمة اللاعبين (متصل/غير متصل) وأسماء المرسلين ---- */
   const players = useMemo<HudPlayer[]>(() => {
@@ -683,6 +685,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
 
       {room.status === 'online' && !panelOpen && !chatOpen && !gamesOpen && !inCeremony && <Joystick onChange={(x, y) => stageRef.current?.setInput(x, y)} />}
 
+      <MusicUnlock />
       {room.status === 'online' && nearDJ && !djOpen && !panelOpen && !chatOpen && !gamesOpen && (
         <button type="button" className="dj-prompt" onClick={() => setDjOpen(true)}>
           {DJ_NPC.label} — اضغط E للتفاعل (أو اضغط هنا)
