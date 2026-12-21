@@ -50,6 +50,6 @@ export function derive(all: Presence[]): RoomView {
     guests: guestsP.map((p) => ({ id: p.id, name: p.name || 'ضيف', look: p.look, pos: p.pos })),
     count: all.length,
     // الأحدث بين نسختي العريس والعروس
-    music: [groomP?.music, brideP?.music].reduce((a, b) => (b && (!a || b.updatedAt > a.updatedAt) ? b : a), null) ?? null,
+    music: [groomP?.music, brideP?.music].reduce<MusicState | null>((a, b) => (b && (!a || b.updatedAt > a.updatedAt) ? b : a), null) ?? null,
   };
 }
