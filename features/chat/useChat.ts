@@ -39,7 +39,7 @@ export function useChat({ weddingId, participantId, open }: { weddingId: string;
     const sb = getSupabase();
     if (!sb) return;
     let dead = false;
-    void sb
+    const load = () => void sb
       .from('messages')
       .select(COLS)
       .eq('wedding_id', weddingId)
@@ -48,6 +48,7 @@ export function useChat({ weddingId, participantId, open }: { weddingId: string;
       .then(({ data }) => {
         if (!dead && data) setRows((cur) => merge(cur, data as ChatRow[]));
       });
+    load();
     const ch = sb
       .channel('msgs:' + weddingId)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `wedding_id=eq.${weddingId}` }, (p) => {
@@ -55,7 +56,10 @@ export function useChat({ weddingId, participantId, open }: { weddingId: string;
         setRows((cur) => merge(cur, [r]));
         if (!openRef.current && r.participant_id !== participantId) setUnread((u) => u + 1);
       })
-      .subscribe();
+      // إعادة الجلب بعد كل (إعادة) اشتراك حتى لا تضيع رسائل فترة الانقطاع
+      .subscribe((s) => {
+        if (s === 'SUBSCRIBED' && !dead) load();
+      });
     return () => {
       dead = true;
       void sb.removeChannel(ch);

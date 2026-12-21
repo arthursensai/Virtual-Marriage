@@ -47,6 +47,8 @@ export function useRoom(code: string, id: string) {
     ch.on('broadcast', { event: 'chat' }, ({ payload }) => handlers.current.chat?.(payload));
     ch.on('broadcast', { event: 'pos' }, ({ payload }) => handlers.current.pos?.(payload));
     ch.on('broadcast', { event: 'music' }, ({ payload }) => handlers.current.music?.(payload));
+    ch.on('broadcast', { event: 'ceremony' }, ({ payload }) => handlers.current.ceremony?.(payload));
+    ch.on('broadcast', { event: 'gates' }, ({ payload }) => handlers.current.gates?.(payload));
     ch.subscribe(async (s) => {
       if (s === 'SUBSCRIBED') {
         ready.current = true;

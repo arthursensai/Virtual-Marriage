@@ -68,6 +68,7 @@ function Gate({ code }: { code: string }) {
         <div>
           <h2>تعذّر فتح الحفل</h2>
           <p>{err}</p>
+          <button type="button" className="primary" onClick={() => window.location.reload()}>إعادة المحاولة</button>
         </div>
       </div>
     );
@@ -76,7 +77,8 @@ function Gate({ code }: { code: string }) {
     return (
       <div className="center-msg">
         <div>
-          <h2>💍 جارٍ الدخول إلى القاعة…</h2>
+          <h2>جارٍ الدخول إلى القاعة…</h2>
+          <p role="status">لحظات ونأخذك إلى الحفل.</p>
         </div>
       </div>
     );

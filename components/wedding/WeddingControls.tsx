@@ -1,4 +1,5 @@
 'use client';
+import { Gem } from 'lucide-react';
 
 /** أزرار التحكم العائمة بالحفل (حاليًا: بدء الحفل للعريس). تُوسَّع لاحقًا مع الأحداث. */
 export default function WeddingControls({ show, onStart }: { show: boolean; onStart: () => void }) {
@@ -6,7 +7,7 @@ export default function WeddingControls({ show, onStart }: { show: boolean; onSt
   return (
     <div className="start-wrap">
       <button className="start-btn" onClick={onStart}>
-        💍 ابدأ الحفل
+        <Gem className="ic" size={18} strokeWidth={1.8} aria-hidden="true" />ابدأ الحفل
       </button>
     </div>
   );

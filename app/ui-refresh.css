@@ -453,3 +453,11 @@ textarea::placeholder {
   letter-spacing: normal;
   text-transform: none;
 }
+
+/* أيقونات Lucide داخل الأزرار والعناوين */
+svg.ic{display:inline-block;vertical-align:-.22em;flex:none}
+button>svg.ic,.tabs svg.ic,.chat-head svg.ic{margin-inline-end:6px}
+.hud-btn,.reacts button,.dj-controls button,.chat-x,.chat-send{display:inline-flex;align-items:center;justify-content:center}
+.hud-btn>svg.ic,.reacts button>svg.ic,.dj-controls button>svg.ic,.chat-x>svg.ic,.chat-send>svg.ic{margin:0}
+.reacts button{color:var(--gold)}
+.hud-couple em svg{display:block}

@@ -1,4 +1,5 @@
 'use client';
+import { Headphones, Pause, Play, SkipBack, SkipForward, Volume1, Volume2 } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { musicManager } from '@/lib/music/musicManager';
 import { WEDDING_TRACKS } from '@/lib/music/tracks';
@@ -28,31 +29,31 @@ export default function DJPanel({ onClose, canControl, musicState, onPlayTrack, 
   return (
     <aside className="panel dj-panel">
       <div className="tabs" role="tablist">
-        <button type="button" role="tab" aria-selected className="on">🎧 الدي جي</button>
+        <button type="button" role="tab" aria-selected className="on"><Headphones className="ic" size={18} strokeWidth={1.8} aria-hidden="true" />الدي جي</button>
       </div>
       <div className="pbody">
         <p className="track-name">{currentTitle}</p>
 
         {snap?.needsUserGesture && (
           <button type="button" className="primary" style={{ marginBottom: 10 }} onClick={() => void musicManager?.play()}>
-            🔊 فعّل الصوت
+            <Volume2 className="ic" size={18} strokeWidth={1.8} aria-hidden="true" />فعّل الصوت
           </button>
         )}
         {snap?.errored && <p className="hint">تعذّر تشغيل هذا المقطع — تأكّد من وجود الملف في public/music.</p>}
 
         {canControl ? (
           <>
-            <div className="dj-controls">
-              <button type="button" aria-label="السابق" onClick={onPrev}>⏮</button>
+            <div className="dj-controls" dir="ltr">
+              <button type="button" aria-label="السابق" onClick={onPrev}><SkipBack className="ic" size={20} strokeWidth={1.8} aria-hidden="true" /></button>
               <button
                 type="button"
                 aria-label={isPlaying ? 'إيقاف' : 'تشغيل'}
                 className="play"
                 onClick={() => (isPlaying ? onPause() : musicState.trackId ? onResume() : onPlayTrack(WEDDING_TRACKS[0]?.id ?? ''))}
               >
-                {isPlaying ? '⏸' : '▶️'}
+                {isPlaying ? <Pause className="ic" size={24} strokeWidth={1.8} aria-hidden="true" /> : <Play className="ic" size={24} strokeWidth={1.8} aria-hidden="true" />}
               </button>
-              <button type="button" aria-label="التالي" onClick={onNext}>⏭</button>
+              <button type="button" aria-label="التالي" onClick={onNext}><SkipForward className="ic" size={20} strokeWidth={1.8} aria-hidden="true" /></button>
             </div>
 
             <h3 style={{ margin: '14px 0 7px', fontSize: '.86rem', color: 'var(--muted)' }}>اختر مقطعًا</h3>
@@ -65,11 +66,11 @@ export default function DJPanel({ onClose, canControl, musicState, onPlayTrack, 
             </div>
           </>
         ) : (
-          <p className="hint">العريس أو العروس هما من يتحكّمان بالموسيقى، وأنت تستمع معهما 🎶</p>
+          <p className="hint">العريس أو العروس هما من يتحكّمان بالموسيقى، وأنت تستمع معهما</p>
         )}
 
         <div className="dj-vol">
-          <span aria-hidden>🔈</span>
+          <span aria-hidden><Volume1 className="ic" size={18} strokeWidth={1.8} aria-hidden="true" /></span>
           <input
             type="range"
             min={0}
@@ -79,7 +80,7 @@ export default function DJPanel({ onClose, canControl, musicState, onPlayTrack, 
             onChange={(e) => musicManager?.setVolume(Number(e.target.value))}
             aria-label="مستوى الصوت"
           />
-          <span aria-hidden>🔊</span>
+          <span aria-hidden><Volume2 className="ic" size={18} strokeWidth={1.8} aria-hidden="true" /></span>
         </div>
         <p className="hint">مستوى الصوت خاص بك فقط، ولا يؤثّر على غيرك.</p>
       </div>
