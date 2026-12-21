@@ -1,4 +1,5 @@
 'use client';
+import { Palette, RotateCcw } from 'lucide-react';
 
 export default function Certificate({
   g, b, count, isGroom, onAgain, onLobby, onClose,
@@ -27,8 +28,8 @@ export default function Certificate({
         <p className="warn">وثيقة للتسلية فقط، ولا تغني عن عقد الزواج الرسمي.</p>
         <p><small>التقط لقطة شاشة لتحتفظ بها.</small></p>
         <div className="c-actions">
-          {isGroom && <button className="ghost" onClick={onAgain}>🔁 أعد الحفل</button>}
-          {isGroom && <button className="ghost" onClick={onLobby}>✏️ عدّل المظهر</button>}
+          {isGroom && <button className="ghost" onClick={onAgain}><RotateCcw className="ic" size={16} strokeWidth={1.8} aria-hidden="true" />أعد الحفل</button>}
+          {isGroom && <button className="ghost" onClick={onLobby}><Palette className="ic" size={16} strokeWidth={1.8} aria-hidden="true" />عدّل المظهر</button>}
           <button className="ghost" onClick={onClose}>إغلاق</button>
         </div>
       </div>

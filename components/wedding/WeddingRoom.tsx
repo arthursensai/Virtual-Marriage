@@ -1,4 +1,5 @@
 'use client';
+import { Copy, Gem, Hand, Heart, PartyPopper, PenLine, Check } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AvatarCustomizer from '@/components/avatar/AvatarCustomizer';
@@ -308,7 +309,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
     if (role === 'groom' && room.status === 'online') roomSend('ceremony', cer);
   }, [role, room.status, cer, roomSend]);
 
-  const ceremony = role === 'groom' ? cer : remoteCer ?? view.ceremony;
+  const ceremony = role === 'groom' ? cer : remoteCer && (!view.ceremony || remoteCer.stepStartedAt >= view.ceremony.stepStartedAt) ? remoteCer : view.ceremony;
   const step = ceremony?.step ?? -1;
   const round = ceremony?.round ?? 0;
   const night = ceremony?.night ?? true;
@@ -351,10 +352,12 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
       setRemoteGates((s) => ({ ...s, [p.role]: p.gates }));
     });
   }, [roomOn]);
-  const groomA = role === 'groom' ? myGates.a : remoteGates.groom?.round === round ? remoteGates.groom.a : view.groom.gates.a;
-  const groomS = role === 'groom' ? myGates.s : remoteGates.groom?.round === round ? remoteGates.groom.s : view.groom.gates.s;
-  const brideA = role === 'bride' ? myGates.a : remoteGates.bride?.round === round ? remoteGates.bride.a : view.bride.gates.a;
-  const brideS = role === 'bride' ? myGates.s : remoteGates.bride?.round === round ? remoteGates.bride.s : view.bride.gates.s;
+  // لا نستخدم توقيعات Presence إن كانت تخص جولة أقدم من الجولة الحالية
+  const fresh = view.ceremony?.round === round;
+  const groomA = role === 'groom' ? myGates.a : remoteGates.groom?.round === round ? remoteGates.groom.a : fresh && view.groom.gates.a;
+  const groomS = role === 'groom' ? myGates.s : remoteGates.groom?.round === round ? remoteGates.groom.s : fresh && view.groom.gates.s;
+  const brideA = role === 'bride' ? myGates.a : remoteGates.bride?.round === round ? remoteGates.bride.a : fresh && view.bride.gates.a;
+  const brideS = role === 'bride' ? myGates.s : remoteGates.bride?.round === round ? remoteGates.bride.s : fresh && view.bride.gates.s;
 
   const prevGates = useRef({ ga: groomA, ba: brideA, gs: groomS, bs: brideS });
   useEffect(() => {
@@ -518,7 +521,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
       <WeddingControls show={isGroom && room.status === 'online' && step < 0 && !panelOpen && !chatOpen && !gamesOpen} onStart={startCeremony} />
 
       {room.status === 'connecting' && <div className="notice">جارٍ الاتصال بالغرفة…</div>}
-      {room.status === 'error' && <div className="notice">تعذّر الاتصال بالغرفة. تحقّق من الإنترنت ومن إعدادات Realtime في Supabase.</div>}
+      {room.status === 'error' && <div className="notice">تعذّر الاتصال بالغرفة. تحقّق من الإنترنت، ثم أعد تحميل الصفحة إن لم يعد الاتصال.</div>}
       {room.status === 'online' && !view.hasGroom && !isGroom && <div className="notice">بانتظار وصول العريس…</div>}
 
       {panelOpen && (
@@ -576,8 +579,8 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
                   <>
                     <h3 style={{ margin: '14px 0 7px', fontSize: '.86rem', color: 'var(--muted)' }}>روابط الدعوة</h3>
                     <div className="row">
-                      <button className="ghost" onClick={() => copy('guest')}>📋 رابط الضيوف</button>
-                      <button className="ghost" onClick={() => copy('bride')}>💍 رابط العروس</button>
+                      <button className="ghost" onClick={() => copy('guest')}><Copy className="ic" size={16} strokeWidth={1.8} aria-hidden="true" />رابط الضيوف</button>
+                      <button className="ghost" onClick={() => copy('bride')}><Gem className="ic" size={16} strokeWidth={1.8} aria-hidden="true" />رابط العروس</button>
                     </div>
                     <p className="hint">رمز الغرفة: <b>{code}</b>. {copied}</p>
                   </>
@@ -588,7 +591,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
           </div>
           <div className="pfoot">
             {isGroom ? (
-              <button className="primary" onClick={startCeremony}>ابدأ الحفل ✨</button>
+              <button className="primary" onClick={startCeremony}><Gem className="ic" size={18} strokeWidth={1.8} aria-hidden="true" />ابدأ الحفل</button>
             ) : (
               <>
                 <p className="wait">{view.hasGroom ? 'بانتظار العريس ليبدأ الحفل…' : 'بانتظار وصول العريس…'}</p>
@@ -619,10 +622,10 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
                 هل يقبل كل منكما الآخر، بكل نكاته وعاداته؟
                 <div className="gates">
                   <button className={'gate' + (groomA ? ' ok' : '')} disabled={!canClickG || groomA} onClick={() => clickG('a')}>
-                    {groomA ? `✓ قبِل ${g}` : `قبلتُ يا ${g} ✅`}
+                    {groomA ? `✓ قبِل ${g}` : <><Check className="ic" size={18} strokeWidth={1.8} aria-hidden="true" />قبلتُ يا {g}</>}
                   </button>
                   <button className={'gate' + (brideA ? ' ok' : '')} disabled={!canClickB || brideA} onClick={() => clickB('a')}>
-                    {brideA ? `✓ قبِلت ${b}` : `قبلتُ يا ${b} ✅`}
+                    {brideA ? `✓ قبِلت ${b}` : <><Check className="ic" size={18} strokeWidth={1.8} aria-hidden="true" />قبلتُ يا {b}</>}
                   </button>
                 </div>
               </>
@@ -638,10 +641,10 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
                 ضعا توقيعكما على العقد الودّي أمام الجميع.
                 <div className="gates">
                   <button className={'gate' + (groomS ? ' ok' : '')} disabled={!canClickG || groomS} onClick={() => clickG('s')}>
-                    {groomS ? <><span className="sig">{g}</span> ✓</> : `توقيع ${g} ✍️`}
+                    {groomS ? <><span className="sig">{g}</span> ✓</> : <><PenLine className="ic" size={18} strokeWidth={1.8} aria-hidden="true" />توقيع {g}</>}
                   </button>
                   <button className={'gate' + (brideS ? ' ok' : '')} disabled={!canClickB || brideS} onClick={() => clickB('s')}>
-                    {brideS ? <><span className="sig">{b}</span> ✓</> : `توقيع ${b} ✍️`}
+                    {brideS ? <><span className="sig">{b}</span> ✓</> : <><PenLine className="ic" size={18} strokeWidth={1.8} aria-hidden="true" />توقيع {b}</>}
                   </button>
                 </div>
               </>
@@ -651,7 +654,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
           <div className="c-actions">
             {isGroom ? (
               <button className="primary" disabled={!canNext} onClick={() => goStep(step + 1)}>
-                {step === 5 ? 'عرض الشهادة 📜' : 'التالي'}
+                {step === 5 ? 'عرض الشهادة' : 'التالي'}
               </button>
             ) : (
               <p className="leader">العريس يقود الحفل، وتستطيع التصفيق والتهنئة من الأزرار.</p>
@@ -662,9 +665,9 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
 
       {(inCeremony || step === 6) && room.status === 'online' && (
         <div className="reacts">
-          <button onClick={() => react('clap')} aria-label="تصفيق">👏</button>
-          <button onClick={() => react('heart')} aria-label="قلب">❤️</button>
-          <button onClick={() => react('cheer')} aria-label="احتفال">🎉</button>
+          <button onClick={() => react('clap')} aria-label="تصفيق" title="تصفيق"><Hand className="ic" size={22} strokeWidth={1.8} aria-hidden="true" /></button>
+          <button onClick={() => react('heart')} aria-label="قلب" title="قلب"><Heart className="ic" size={22} strokeWidth={1.8} aria-hidden="true" /></button>
+          <button onClick={() => react('cheer')} aria-label="احتفال" title="احتفال"><PartyPopper className="ic" size={22} strokeWidth={1.8} aria-hidden="true" /></button>
         </div>
       )}
 
