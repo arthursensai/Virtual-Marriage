@@ -5,6 +5,8 @@ import type { MiniGamesApi } from '@/features/minigames/useMiniGames';
 import { GAME_LABEL, parseRps, parseTtt, type GameKind, type MiniGameRow } from '@/lib/miniGames/types';
 import type { Role } from '@/lib/types';
 import { InviteCard } from './MiniGameInvite';
+import BaraSalfa, { type SalfaChat } from './BaraSalfa';
+import type { SalfaApi } from '@/features/salfa/useSalfa';
 import RpsBoard from './RpsBoard';
 import TicTacToeBoard from './TicTacToeBoard';
 import './minigames.css';
@@ -25,6 +27,8 @@ interface Props {
   onlinePids: Set<string>;
   roomOnline: boolean;
   onClose: () => void;
+  salfa: SalfaApi;
+  chat: SalfaChat;
 }
 
 const KINDS: { kind: GameKind; title: string; desc: string }[] = [
@@ -48,7 +52,8 @@ function useDelayedFlag(value: boolean, ms: number) {
   return flag;
 }
 
-export default function MiniGamesPanel({ mg, myPid, names, lobby, onlinePids, roomOnline, onClose }: Props) {
+export default function MiniGamesPanel({ mg, myPid, names, lobby, onlinePids, roomOnline, onClose, salfa, chat }: Props) {
+  const [tab, setTab] = useState<'duel' | 'salfa'>(salfa.state?.joined ? 'salfa' : 'duel');
   const [kind, setKind] = useState<GameKind>('ttt');
   const [watchId, setWatchId] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -128,7 +133,21 @@ export default function MiniGamesPanel({ mg, myPid, names, lobby, onlinePids, ro
       </header>
 
       <div className="pbody mg-body">
-        {!mg.available ? (
+        <div className="mg-tabs" role="tablist">
+          {([['duel', 'تحدّيات ثنائية'], ['salfa', 'برا السالفة']] as const).map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} className={'mg-btn ghost' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {tab === 'salfa' ? (
+          <>
+            {mg.incoming.map((g) => (
+              <InviteCard key={g.id} game={g} fromName={names[g.p1] || 'لاعب'} busy={mg.busy} onRespond={(id, ok) => { if (ok) setTab('duel'); void run(mg.respond(id, ok)); }} />
+            ))}
+            <BaraSalfa salfa={salfa} chat={chat} myPid={myPid} names={names} />
+          </>
+        ) : !mg.available ? (
           <p className="mg-note" role="status">
             ألعاب الحفل لم تُفعَّل على الخادم بعد. شغّل ملف <code>005_mini_games.sql</code> في Supabase ثم أعد تحميل الصفحة.
           </p>

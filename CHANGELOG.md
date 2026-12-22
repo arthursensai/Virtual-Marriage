@@ -18,3 +18,12 @@
 - If fetching the bride code fails, "bride link" falls back to the guest code. Copy and check that link today.
 - The HUD sound button mutes effects only, not music (use the DJ volume slider).
 - Emoji remain in canvas name tags, mini-games, avatar screens and pages outside the wedding room.
+
+## برا السالفة
+- لعبة جماعية جديدة داخل «ألعاب الحفل» (3 لاعبين فأكثر).
+- ترحيل جديد: `supabase/006_bara_salfa.sql` (يُشغَّل يدويًا). لا متغيرات بيئة جديدة.
+
+## شهادة الزواج
+- PDF حقيقي بحجم A4 مع معاينة مطابقة وطباعة ومشاركة.
+- الشهادة تبقى متاحة للزوجين بعد إعادة تحميل الصفحة.
+- تبعية جديدة: `@fontsource/amiri`. مطلوب `SUPABASE_SERVICE_ROLE_KEY` على الخادم.

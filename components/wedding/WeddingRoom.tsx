@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AvatarCustomizer from '@/components/avatar/AvatarCustomizer';
 import Certificate from './Certificate';
+import { ScrollText } from 'lucide-react';
 import { useCeremony } from '@/features/useCeremony';
 import Joystick from './Joystick';
 import WeddingChat from './WeddingChat';
@@ -25,6 +26,7 @@ import { DJ_NPC } from '@/lib/npc/dj';
 import { isNearNPC } from '@/lib/npc/npc';
 import { useMusicSync } from '@/lib/music/musicSync';
 import { useChat } from '@/features/chat/useChat';
+import { useSalfa } from '@/features/salfa/useSalfa';
 import { useMiniGames } from '@/features/minigames/useMiniGames';
 import { getSupabase } from '@/lib/supabase';
 import { getWifeCode, setWeddingStatus, type WeddingStatus } from '@/lib/wedding';
@@ -72,6 +74,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
   const [chatOpen, setChatOpen] = useState(false);
   const [sound, setSoundOn] = useState(true);
   const [showCert, setShowCert] = useState(true);
+  const [certOpen, setCertOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [copied, setCopied] = useState('');
   const lastReact = useRef(0);
@@ -209,6 +212,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
 
   /* ---- ألعاب الحفل المصغّرة (جدول mini_games + Realtime؛ الخادم هو الحكم، والحضور من Presence) ---- */
   const mg = useMiniGames({ weddingId: me.weddingId, myPid: me.participantId });
+  const salfa = useSalfa({ weddingId: me.weddingId, myPid: me.participantId });
   const onlinePids = useMemo(() => {
     const live = new Set(all.map((p) => p.id));
     return new Set(people.filter((p) => live.has(p.userId)).map((p) => p.pid));
@@ -354,6 +358,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
     if (prevStep.current < 0 && step >= 0) setPanelOpen(false);
     if (prevStep.current >= 0 && step < 0) setPanelOpen(true);
     if (step === 6 && prevStep.current !== 6) setShowCert(true);
+    if (step >= 0 && step < 6) setCertOpen(false);
     prevStep.current = step;
   }, [step]);
 
@@ -506,7 +511,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
           setGamesOpen((o) => !o);
         }}
         gamesOpen={gamesOpen}
-        gamesAttention={gamesOpen ? 0 : mg.attention}
+        gamesAttention={gamesOpen ? 0 : mg.attention + salfa.attention}
       />
       <WeddingControls show={isGroom && room.status === 'online' && step < 0 && !panelOpen && !chatOpen && !gamesOpen} onStart={startCeremony} />
 
@@ -687,6 +692,8 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
       {gamesOpen && (
         <MiniGamesPanel
           mg={mg}
+          salfa={salfa}
+          chat={chat}
           myPid={me.participantId}
           names={names}
           lobby={lobbyPlayers}
@@ -699,7 +706,18 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
 
       {chatOpen && <WeddingChat rows={chat.rows} names={names} myPid={me.participantId} onSend={chat.send} onClose={() => setChatOpen(false)} />}
 
-      {step === 6 && showCert && (
+      {/* الشهادة تبقى متاحة للزوجين من قاعدة البيانات حتى بعد إعادة التحميل أو انتهاء مشهد الحفل */}
+      {role !== 'guest' && db.row?.completed_at && !certOpen && (step < 0 || (step === 6 && !showCert)) && !panelOpen && !chatOpen && !gamesOpen && !djOpen && (
+        <button type="button" className="primary cert-reopen" onClick={() => setCertOpen(true)}>
+          <ScrollText size={16} aria-hidden="true" />
+          شهادة الزواج
+        </button>
+      )}
+      {certOpen && step !== 6 && db.row?.completed_at && (
+        <Certificate g={g} b={b} count={view.guests.length} isGroom={false} onAgain={startCeremony} onLobby={() => setCertOpen(false)} onClose={() => setCertOpen(false)} downloadId={me.weddingId} />
+      )}
+
+      {((step === 6 && showCert) || (step === 6 && certOpen)) && (
         <Certificate
           g={g}
           b={b}
@@ -708,7 +726,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
           onAgain={startCeremony}
           downloadId={role !== 'guest' && cur?.completed_at ? me.weddingId : undefined}
           onLobby={() => goStep(-1)}
-          onClose={() => setShowCert(false)}
+          onClose={() => { setShowCert(false); setCertOpen(false); }}
         />
       )}
     </div>
