@@ -18,3 +18,7 @@
 - If fetching the bride code fails, "bride link" falls back to the guest code. Copy and check that link today.
 - The HUD sound button mutes effects only, not music (use the DJ volume slider).
 - Emoji remain in canvas name tags, mini-games, avatar screens and pages outside the wedding room.
+
+## برا السالفة
+- لعبة جماعية جديدة داخل «ألعاب الحفل» (3 لاعبين فأكثر).
+- ترحيل جديد: `supabase/006_bara_salfa.sql` (يُشغَّل يدويًا). لا متغيرات بيئة جديدة.

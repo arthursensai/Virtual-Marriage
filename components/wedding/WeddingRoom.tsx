@@ -25,6 +25,7 @@ import { DJ_NPC } from '@/lib/npc/dj';
 import { isNearNPC } from '@/lib/npc/npc';
 import { useMusicSync } from '@/lib/music/musicSync';
 import { useChat } from '@/features/chat/useChat';
+import { useSalfa } from '@/features/salfa/useSalfa';
 import { useMiniGames } from '@/features/minigames/useMiniGames';
 import { getSupabase } from '@/lib/supabase';
 import { getWifeCode, setWeddingStatus, type WeddingStatus } from '@/lib/wedding';
@@ -209,6 +210,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
 
   /* ---- ألعاب الحفل المصغّرة (جدول mini_games + Realtime؛ الخادم هو الحكم، والحضور من Presence) ---- */
   const mg = useMiniGames({ weddingId: me.weddingId, myPid: me.participantId });
+  const salfa = useSalfa({ weddingId: me.weddingId, myPid: me.participantId });
   const onlinePids = useMemo(() => {
     const live = new Set(all.map((p) => p.id));
     return new Set(people.filter((p) => live.has(p.userId)).map((p) => p.pid));
@@ -505,7 +507,7 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
           setGamesOpen((o) => !o);
         }}
         gamesOpen={gamesOpen}
-        gamesAttention={gamesOpen ? 0 : mg.attention}
+        gamesAttention={gamesOpen ? 0 : mg.attention + salfa.attention}
       />
       <WeddingControls show={isGroom && room.status === 'online' && step < 0 && !panelOpen && !chatOpen && !gamesOpen} onStart={startCeremony} />
 
@@ -686,6 +688,8 @@ export default function WeddingRoom({ code, me }: { code: string; me: Me }) {
       {gamesOpen && (
         <MiniGamesPanel
           mg={mg}
+          salfa={salfa}
+          chat={chat}
           myPid={me.participantId}
           names={names}
           lobby={lobbyPlayers}
