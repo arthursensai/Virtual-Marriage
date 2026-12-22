@@ -479,7 +479,7 @@ export class WeddingScene {
   }
 
   private scripted(id: string) {
-    return (id === 'groom' || id === 'bride') && !!this.ceremony && this.ceremony.step >= 0;
+    return (id === 'groom' || id === 'bride') && !!this.ceremony && this.ceremony.step >= 0 && this.ceremony.step <= 5;
   }
 
   private collide(x: number, z: number) {
@@ -892,7 +892,7 @@ export class WeddingScene {
     let clap = false;
     let speaker: 'groom' | 'bride' | null = null;
     if (g && b) {
-      if (step < 0) {
+      if (step < 0 || step > 5) {
         this.applyEnt('groom', g.root);
         this.applyEnt('bride', b.root);
         walkG = !!this.ents.get('groom')?.moving;
